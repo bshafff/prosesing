@@ -1,5 +1,5 @@
 {
   "version": "1.15.3",
   "released": "2026-12-02",
-  "notes": "Perbaikan: isian form tidak lagi kereset saat sync otomatis; Presentasi: layak jual = panen dikurangi semua reject (kebun + prosesing) dan tamu/sampel"
+  "notes": "Presentasi: rekonsiliasi panen → dikirim kini pas (reject tidak dikirim + tamu + selisih), tamu mika dikonversi ke kg, layak jual = panen − reject − tamu"
 }

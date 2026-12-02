@@ -43,15 +43,21 @@ function psDerive(t) {
   return t;
 }
 
+// Tamu/sampel: curah dalam kg, mika dalam pcs -> dikonversi ke kg dengan berat standar per mika (Hatsu, Grade A, Grade B)
+function psTamuKg(x) {
+  const m = (typeof masterJenisKemasan !== 'undefined' && masterJenisKemasan.length >= 3) ? masterJenisKemasan : [{ std: 200 }, { std: 200 }, { std: 300 }];
+  const n = k => Number(x[k]) || 0;
+  return n('t_curah') + n('t_hatsu') * m[0].std / 1000 + n('t_a11') * m[1].std / 1000 + n('t_a15') * m[2].std / 1000;
+}
 // Total GH 1, GH 2, gabungan + data per hari. Reject Fresh/Frozen global dibagi ke GH (buildAlokasiGlobal).
 function psAgg(start, end) {
   const all = readArrayRaw(nativeStorage.getItem(PANEN_STORAGE_KEY));
   const alok = buildAlokasiGlobal(all);
-  const T = { g1: psZero(), g2: psZero(), glob: 0, tamu: 0 };
+  const T = { g1: psZero(), g2: psZero(), glob: 0, tamu: 0, tamuCurah: 0, tamuMika: 0 };
   const days = {};
   all.filter(x => x.tgl && x.tgl >= start && x.tgl <= end).forEach(x => {
     const d = days[x.tgl] || (days[x.tgl] = { g1: psZero(), g2: psZero(), glob: 0 });
-    if (x.gh === 'GLOBAL') { const r = (Number(x.k_frozen) || 0) + (Number(x.k_rfresh) || 0); T.glob += r; d.glob += r; T.tamu += (Number(x.t_curah) || 0) + (Number(x.t_hatsu) || 0) + (Number(x.t_a11) || 0) + (Number(x.t_a15) || 0); return; }
+    if (x.gh === 'GLOBAL') { const r = (Number(x.k_frozen) || 0) + (Number(x.k_rfresh) || 0); T.glob += r; d.glob += r; T.tamu += psTamuKg(x); T.tamuCurah += Number(x.t_curah) || 0; T.tamuMika += (Number(x.t_hatsu) || 0) + (Number(x.t_a11) || 0) + (Number(x.t_a15) || 0); return; }
     const g = ghOf(x) === 'GH 2' ? 'g2' : (ghOf(x) === 'GH 1' ? 'g1' : null);
     if (!g) return;
     const a = alok(x);
@@ -197,23 +203,26 @@ function psBuildSlides(a, b) {
   const bar = (lab, val, w, color, sub) => `<div class="ps-fl"><div class="ps-fl-l">${lab}</div><div class="ps-fl-b"><div style="width:${Math.max(2, w)}%;background:${color};"></div></div><div class="ps-fl-v">${val}<small>${sub || ''}</small></div></div>`;
   const pctOf = v => A.panen > 0 ? v / A.panen * 100 : 0;
   let flow = bar('Panen total', mgN(A.panen) + ' kg', 100, '#4b5a2b', 'grade + reject kebun')
-    + bar('Layak jual', mgN(A.layak) + ' kg', pctOf(A.layak), '#16a34a', mgP(pctOf(A.layak)) + ' dari panen · panen − reject kebun − reject prosesing − tamu/sampel')
+    + bar('Layak jual', mgN(A.layak) + ' kg', pctOf(A.layak), '#16a34a', mgP(pctOf(A.layak)) + ' dari panen · panen − reject − tamu/sampel')
     + bar('Dikemas', mgN(A.kirimGrade) + ' kg', pctOf(A.kirimGrade), '#0891b2', mgN(A.pack, 0) + ' pack')
     + bar('Dikirim ke Hyoshii', mgN(A.kirim) + ' kg', pctOf(A.kirim), '#2563eb', mgP(A.rateKirim) + ' dari panen · termasuk reject ' + mgN(A.rejKirim) + ' kg');
   if (hy) flow += bar('Diterima Hyoshii', mgN(hy.recv.total) + ' kg', pctOf(hy.recv.total / (hy.sent.total || 1) * A.kirim), '#7c3aed', mgP(hy.pct, 2) + ' dari yang dikirim · ' + mgN(hy.recv.pTotal, 0) + ' pack');
   else flow += bar('Diterima Hyoshii', '–', 2, '#d1d5db', 'belum ada data Hyoshii');
-  // Kurangnya ke mana? (panen total -> dikirim). Teks bisa diedit langsung di slide.
+  // Rekonsiliasi: Panen total - Dikirim = Reject tidak dikirim + Tamu/sampel + Selisih belum teridentifikasi (jumlahnya selalu pas)
   const gap = A.panen - A.kirim, tamu = T.tamu || 0;
-  const rkHpt = (() => { let v = 0; readArrayRaw(nativeStorage.getItem(PANEN_STORAGE_KEY)).forEach(x => { if (x.tgl && x.tgl >= a && x.tgl <= b && x.gh !== 'GLOBAL') v += Number(x.rk_hpt) || 0; }); return v; })();
-  const rpHpt = Math.max(0, A.c.hpt - rkHpt);
-  const rpNet = A.rp - A.rejKirim;
-  const rest = gap - A.rk - rpNet - tamu;
+  const rejProd = A.rk + A.rp, rejNot = rejProd - A.rejKirim;
+  const rest = gap - rejNot - tamu;
   const sg = v => (v < 0 ? '−' : '') + mgN(Math.abs(v)) + ' kg';
-  const why = `<div class="ps-why"><div class="ps-why-h">Kurangnya ke mana? Panen total → dikirim: selisih ${sg(gap)}</div>
-    <div class="ps-why-r">• <b>Reject kebun</b> ${sg(A.rk)} <small>(termasuk HPT ${sg(rkHpt)})</small></div>
-    <div class="ps-why-r">• <b>Reject prosesing</b> ${sg(A.rp)} <small>(termasuk HPT ${sg(rpHpt)}), dikurangi reject yang ikut dikirim ${sg(A.rejKirim)}</small></div>
-    <div class="ps-why-r">• <b>Tamu / sampel</b> ${sg(tamu)}</div>
-    <div class="ps-why-r">• <b>${rest < 0 ? 'Kelebihan (selisih stok antar-hari / pembulatan)' : 'Belum terjelaskan (loss / penimbangan)'}</b> ${sg(rest)}</div></div>`;
+  // Pola harian: selisih grade layak jual vs dikemas
+  let dPos = 0, dN = 0, dPctSum = 0;
+  Object.keys(T.days).forEach(d => { const t = psDerive(psSum(T.days[d].g1, T.days[d].g2)); if (t.panen > 0 && t.layak > 0) { const gp = t.layak - t.kirimGrade; dN++; dPctSum += gp / t.layak * 100; if (gp > 0) dPos++; } });
+  const dAvg = dN ? dPctSum / dN : 0;
+  const restPct = A.panen > 0 ? rest / A.panen * 100 : 0;
+  const tamuDet = (T.tamuCurah > 0 ? mgN(T.tamuCurah) + ' kg curah' : '') + (T.tamuCurah > 0 && T.tamuMika > 0 ? ' + ' : '') + (T.tamuMika > 0 ? mgN(T.tamuMika, 0) + ' mika (dikonversi ke kg)' : '');
+  const why = `<div class="ps-why"><div class="ps-why-h">Panen total ${sg(A.panen)} − dikirim ${sg(A.kirim)} = selisih ${sg(gap)}, terdiri dari:</div>
+    <div class="ps-why-r">• <b>${rejNot < 0 ? 'Reject dikirim melebihi reject periode ini (stok sebelumnya)' : 'Reject tidak ikut dikirim'}</b> ${sg(rejNot)} <small>= reject dihasilkan ${sg(rejProd)} (kebun ${sg(A.rk)} + prosesing ${sg(A.rp)}) − reject dikirim ${sg(A.rejKirim)} · HPT ${sg(A.c.hpt)} ada di dalamnya</small></div>
+    <div class="ps-why-r">• <b>Tamu / sampel</b> ${sg(tamu)} <small>${tamuDet}</small></div>
+    <div class="ps-why-r">• <b>${rest < 0 ? 'Kelebihan (selisih stok antar-hari / pembulatan)' : 'Selisih penimbangan / susut (belum teridentifikasi)'}</b> ${sg(rest)} <small>(${mgP(restPct, 1)} dari panen)${dN ? ' · grade layak jual vs dikemas: selisih positif di ' + dPos + ' dari ' + dN + ' hari panen, rata-rata ' + mgP(dAvg, 1) + ' per hari' : ''}</small></div></div>`;
   const hyLine = hy ? `Dikirim vs diterima Hyoshii: ${(hy.recv.total - hy.sent.total >= 0 ? '+' : '−') + mgN(Math.abs(hy.recv.total - hy.sent.total))} kg · pack ${(hy.recv.pTotal - hy.sent.pTotal >= 0 ? '+' : '−') + mgN(Math.abs(hy.recv.pTotal - hy.sent.pTotal), 0)} · reject Hyoshii ${hy.recv.rjTotal} pack.` : '';
   S.push(['Alur Panen sampai Hyoshii', `<div class="ps-flow">${flow}</div>${why}${hyLine ? `<div class="ps-fn">${hyLine}</div>` : ''}${per}`]);
 
