@@ -1,5 +1,5 @@
 {
-  "version": "1.15.3",
+  "version": "1.15.4",
   "released": "2026-12-02",
   "notes": "Presentasi: rekonsiliasi panen → dikirim kini pas (reject tidak dikirim + tamu + selisih), tamu mika dikonversi ke kg, layak jual = panen − reject − tamu"
 }
