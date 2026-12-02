@@ -37,7 +37,7 @@ function psAdd(t, x, alk) {
 }
 function psSum(a, b) { const t = psZero(); [a, b].forEach(s => { ['ph', 'pa', 'pb', 'rk', 'rp', 'kh', 'ka', 'kb', 'rejKirim', 'pack', 'pkH', 'pkA', 'pkB'].forEach(k => { t[k] += s[k]; }); Object.keys(t.c).forEach(k => { t.c[k] += s.c[k]; }); }); return t; }
 function psDerive(t) {
-  t.panen = t.ph + t.pa + t.pb + t.rk; t.layak = t.ph + t.pa + t.pb; t.rej = t.rk + t.rp;
+  t.panen = t.ph + t.pa + t.pb + t.rk; t.layak = Math.max(0, t.ph + t.pa + t.pb - t.rp); t.rej = t.rk + t.rp; // layak = panen - reject kebun - reject prosesing (tamu/sampel dikurangi di gabungan, lihat psAgg)
   t.kirimGrade = t.kh + t.ka + t.kb; t.kirim = t.kirimGrade + t.rejKirim;
   t.rateRej = t.panen > 0 ? t.rej / t.panen * 100 : 0; t.rateKirim = t.panen > 0 ? t.kirim / t.panen * 100 : 0;
   return t;
@@ -63,6 +63,7 @@ function psAgg(start, end) {
   const rawGlobal = T.glob; let allocated = 0;
   all.filter(x => x.tgl && x.tgl >= start && x.tgl <= end && x.gh !== 'GLOBAL').forEach(x => { const a = alok(x); allocated += a.k_frozen + a.k_rfresh; });
   T.all.rejKirim += Math.max(0, rawGlobal - allocated); psDerive(T.all);
+  T.all.layak = Math.max(0, T.all.layak - T.tamu); // tamu/sampel bukan untuk dijual
   T.days = days;
   return T;
 }
@@ -196,7 +197,7 @@ function psBuildSlides(a, b) {
   const bar = (lab, val, w, color, sub) => `<div class="ps-fl"><div class="ps-fl-l">${lab}</div><div class="ps-fl-b"><div style="width:${Math.max(2, w)}%;background:${color};"></div></div><div class="ps-fl-v">${val}<small>${sub || ''}</small></div></div>`;
   const pctOf = v => A.panen > 0 ? v / A.panen * 100 : 0;
   let flow = bar('Panen total', mgN(A.panen) + ' kg', 100, '#4b5a2b', 'grade + reject kebun')
-    + bar('Layak jual', mgN(A.layak) + ' kg', pctOf(A.layak), '#16a34a', mgP(pctOf(A.layak)) + ' dari panen')
+    + bar('Layak jual', mgN(A.layak) + ' kg', pctOf(A.layak), '#16a34a', mgP(pctOf(A.layak)) + ' dari panen · panen − reject kebun − reject prosesing − tamu/sampel')
     + bar('Dikemas', mgN(A.kirimGrade) + ' kg', pctOf(A.kirimGrade), '#0891b2', mgN(A.pack, 0) + ' pack')
     + bar('Dikirim ke Hyoshii', mgN(A.kirim) + ' kg', pctOf(A.kirim), '#2563eb', mgP(A.rateKirim) + ' dari panen · termasuk reject ' + mgN(A.rejKirim) + ' kg');
   if (hy) flow += bar('Diterima Hyoshii', mgN(hy.recv.total) + ' kg', pctOf(hy.recv.total / (hy.sent.total || 1) * A.kirim), '#7c3aed', mgP(hy.pct, 2) + ' dari yang dikirim · ' + mgN(hy.recv.pTotal, 0) + ' pack');

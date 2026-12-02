@@ -6,7 +6,7 @@ const HYOSHII_STORAGE_KEY = 'hyoshii_awb_v1';
 const POPULASI_STORAGE_KEY = 'populasi_awb_v1';
 
 // ========== KONFIGURASI ==========
-const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwAKinQvQF4Twvj9_2aWq9Q0j8bxrq8JfwlZIsKd1zXV3AMZrx5F806CRCO5Vp_Rx5u/exec';
+const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGVbmBfHusnBG_CPHwmuWtdCfb2vlKwKv9y3SABn9ZuV12LOcmABlkJyDmbtjNeIc-Ag/exec';
 const APP_VERSION_KEY = 'awb_app_version_v1';
 const WELCOMED_KEY = 'awb_welcomed_v1';
 
@@ -396,6 +396,20 @@ async function syncQueue(manual) {
   }
 }
 
+// ========== PENGAMAN ISIAN FORM (anti-reset saat sync otomatis) ==========
+// Menandai menu yang isiannya sudah diketik tapi belum disimpan. Sync/pull otomatis
+// TIDAK boleh mengosongkan atau memuat ulang form di menu yang sedang "dirty".
+window.__dirtyViews = window.__dirtyViews || {};
+document.addEventListener('input', function (e) {
+  const v = e.target && e.target.closest ? e.target.closest('.view') : null;
+  if (v && v.id) window.__dirtyViews[v.id] = true;
+}, true);
+function isViewDirty(id) { return !!window.__dirtyViews[id]; }
+function clearViewDirty() {
+  const a = document.querySelector('.view.active');
+  if (a && a.id) delete window.__dirtyViews[a.id];
+}
+
 async function pullFromSheet(silent) {
   if (!isAuthenticated || !currentScriptUrl() || !navigator.onLine) return;
   if (!silent && !confirm('Muat dari Google Sheet akan MENIMPA data lokal. Lanjutkan?')) return;
@@ -418,13 +432,13 @@ async function pullFromSheet(silent) {
     
     renderTableLks(); 
     renderTablePanen();
-    try { if (typeof renderHyoshii === 'function') { renderHyoshii(); hyLoadForm(); } } catch (e) { console.warn('renderHyoshii:', e); }
+    try { if (typeof renderHyoshii === 'function') { renderHyoshii(); if (!isViewDirty('hyoshii')) hyLoadForm(); } } catch (e) { console.warn('renderHyoshii:', e); }
     try { if (typeof renderPopulasi === 'function') renderPopulasi(); } catch (e) { console.warn('renderPopulasi:', e); }
     recalculateStockKemasan(); 
     
-    // --- PENGAMAN: Jangan render ulang form kemasan jika user sedang di halaman kemasan ---
+    // --- PENGAMAN: Jangan render ulang form kemasan jika user sedang di halaman kemasan / ada isian belum disimpan ---
     const viewKemasan = document.getElementById('kemasan');
-    if (viewKemasan && viewKemasan.classList.contains('active')) {
+    if ((viewKemasan && viewKemasan.classList.contains('active')) || isViewDirty('kemasan')) {
       renderKemasanTables(); // Cuma update tabelnya aja
     } else {
       renderKemasanForms();  // Update form kalau user lagi ga di halaman kemasan
@@ -729,6 +743,7 @@ function showToast(msg, type = 'success') {
   const el = document.getElementById('toast');
   if (!el) return;
   el.textContent = msg;
+  if (/tersimpan|disimpan|berhasil|dihapus|diupdate/i.test(String(msg)) && type !== 'error') { try { clearViewDirty(); } catch (e) { /* abaikan */ } }
   el.className = 'toast show ' + (type === 'error' ? 'toast-error' : 'toast-success');
   setTimeout(() => el.classList.remove('show'), 3000);
 }

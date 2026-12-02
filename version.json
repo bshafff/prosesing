@@ -1,4 +1,5 @@
 {
-  "version": "1.15.1",
-  "released": "2026-11-27",
-  "notes": "Presentasi: catatan kurangnya ke mana (HPT/tamu/loss), semua teks slide bisa diedit, tombol kembalikan teks asli"}
+  "version": "1.15.2",
+  "released": "2026-12-02",
+  "notes": "Perbaikan: isian form tidak lagi kereset saat sync otomatis; Presentasi: layak jual = panen dikurangi semua reject (kebun + prosesing) dan tamu/sampel"
+}
