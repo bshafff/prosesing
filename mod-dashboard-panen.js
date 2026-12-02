@@ -1571,6 +1571,7 @@ const DR_GROUPS = [
   { id: 'kirim',   label: '📦 Kirim (Berat)',    cls: 'th-kirim', argb: 'FF2563EB' },
   { id: 'pack',    label: '🧰 Pack (Pcs)',       cls: 'th-mika',  argb: 'FF9333EA' },
   { id: 'tamu',    label: '👥 Tamu (Global)',    cls: 'th-gdg',   argb: 'FF475569' },
+  { id: 'susut',   label: '📉 Susut (Layak − Dikemas)', cls: 'th-reject', argb: 'FFB45309' },
   { id: 'hykg',    label: '🏭 Terima Hyoshii (Berat)',        cls: 'th-hy',    argb: 'FF4F46E5' },
   { id: 'hypk',    label: '🏭 Terima Hyoshii (Pack)',         cls: 'th-hy',    argb: 'FF4F46E5' },
   { id: 'hysel',   label: '⚖️ Selisih Berat (Terima − Kirim)', cls: 'th-hysel', argb: 'FFE11D48' },
@@ -1614,6 +1615,12 @@ const DR_COLS = [
   { id: 't_a15',       grp: 'tamu',   label: 'A15 (Pcs)',   t: 'int' },
   { id: 't_ket',       grp: 'tamu',   label: 'Keterangan',  t: 'txt' },
 
+  { id: 'sl_layak',    grp: 'susut',  label: 'Layak Jual',      t: 'kg' },
+  { id: 'sl_tamu',     grp: 'susut',  label: 'Tamu/Sampel',     t: 'kg' },
+  { id: 'sl_kemas',    grp: 'susut',  label: 'Dikemas',         t: 'kg' },
+  { id: 'sl_kg',       grp: 'susut',  label: 'Susut (Kg)',      t: 'kg',  bold: true },
+  { id: 'sl_pct',      grp: 'susut',  label: 'Susut (% Layak)', t: 'pct', bold: true },
+
   { id: 'hk_hatsu', grp: 'hykg', label: 'Hatsuhana', t: 'kg' },
   { id: 'hk_a11', grp: 'hykg', label: 'Grade A', t: 'kg' },
   { id: 'hk_a15', grp: 'hykg', label: 'Grade B', t: 'kg' },
@@ -1646,7 +1653,7 @@ const DR_COLS = [
   { id: 'h_ket', grp: 'hyrej', label: 'Keterangan Hyoshii', t: 'txt' }
 ];
 
-const DR_GLOBAL_GROUPS = ['tamu'];
+const DR_GLOBAL_GROUPS = ['tamu', 'susut'];
 const DR_PREF_KEY = 'awb_dash_rekap_pref_v1';
 const DR_DEFAULT_COLS = ['panen_total', 'crack', 'poli', 'hpt', 'bruise', 'overripe', 'kuning', 'frozen', 'albino', 'rej_total', 'rate'];
 
@@ -1819,12 +1826,47 @@ function drFmt(col, v) {
   return txt;
 }
 
+// Tamu/sampel -> kg (curah kg + mika pcs x berat standar per mika)
+function drTamuKg(x) {
+  const m = (typeof masterJenisKemasan !== 'undefined' && masterJenisKemasan.length >= 3) ? masterJenisKemasan : [{ std: 200 }, { std: 200 }, { std: 300 }];
+  const n = k => Number(x[k]) || 0;
+  return n('t_curah') + n('t_hatsu') * m[0].std / 1000 + n('t_a11') * m[1].std / 1000 + n('t_a15') * m[2].std / 1000;
+}
+// Layak jual = panen grade - reject prosesing
+function drLayakOf(x) {
+  const n = k => Number(x[k]) || 0;
+  return n('p_hatsu') + n('p_gradea') + n('p_gradeb')
+    - (n('rp_crack') + n('rp_poli') + n('rp_hpt') + n('rp_bruise') + n('rp_overripe') + n('rp_kuning') + n('rp_frozen') + n('rp_albino'));
+}
+// Susut = layak jual - tamu/sampel - dikemas. Tamu bersifat global, dibagi ke GH sesuai porsi layak jual hari itu.
+function drSusutRow(r, dayLayak, dayTamu) {
+  const isGlobal = r.gh === 'GLOBAL';
+  r.sl_layak = isGlobal ? 0 : drLayakOf(r);
+  r.sl_kemas = r.k_hatsu + r.k_a11 + r.k_a15;
+  const dl = dayLayak[r.tgl] || 0, dt = dayTamu[r.tgl] || 0;
+  r.sl_tamu = dl > 0 ? dt * (r.sl_layak / dl) : ((isGlobal || r.gh === 'GH 1+2') ? dt : 0);
+  r.sl_kg = r.sl_layak - r.sl_tamu - r.sl_kemas;
+  r.sl_pct = r.sl_layak > 0 ? r.sl_kg / r.sl_layak * 100 : null;
+  return r;
+}
+
 function drBuildRows(dari, sampai, ghMode, cols) {
   const db = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
   const needGlobal = cols.some(c => c.global || DR_GLOBAL_GROUPS.includes(c.grp));
   const map = new Map();
   const needHy = cols.some(c => c.grp.startsWith('hy'));
   const alokRekap = buildAlokasiGlobal(db);
+
+  // Susut: total layak jual & tamu per hari (semua GH) sebagai dasar pembagian tamu
+  const needSusut = cols.some(c => c.grp === 'susut');
+  const dayLayak = {}, dayTamu = {};
+  if (needSusut) {
+    db.forEach(item => {
+      if (!item.tgl || item.tgl < dari || item.tgl > sampai) return;
+      if (item.gh === 'GLOBAL') dayTamu[item.tgl] = (dayTamu[item.tgl] || 0) + drTamuKg(item);
+      else dayLayak[item.tgl] = (dayLayak[item.tgl] || 0) + drLayakOf(item);
+    });
+  }
 
   // Hyoshii = satu kesatuan per tanggal (tidak per GH): tampil di baris 'GH 1+2'
   if (needHy && ghMode !== 'gh1' && ghMode !== 'gh2') {
@@ -1910,7 +1952,7 @@ function drBuildRows(dari, sampai, ghMode, cols) {
   });
 
   const numCols = cols.filter(c => c.t !== 'pct');
-  return [...map.values()].map(drDerive)
+  return [...map.values()].map(drDerive).map(r => drSusutRow(r, dayLayak, dayTamu))
     .filter(r => numCols.some(c => c.t === 'txt' ? !!r[c.id] : Math.abs(r[c.id] || 0) > 0))
     .sort((a, b) => a.tgl.localeCompare(b.tgl) || String(a.gh).localeCompare(String(b.gh))); // tanggal 1 di atas
 }
@@ -1921,6 +1963,7 @@ function drTotals(rows) {
   const panen = rows.reduce((a, r) => a + (r.panen_total || 0), 0);
   const rej = rows.reduce((a, r) => a + (r.rej_total || 0), 0);
   T.rate = panen > 0 ? rej / panen * 100 : null;
+  T.sl_pct = (T.sl_layak || 0) > 0 ? T.sl_kg / T.sl_layak * 100 : null;
   return T;
 }
 
@@ -1963,7 +2006,8 @@ function renderDetailReject() {
     const needGlobal = cols.some(c => c.global || DR_GLOBAL_GROUPS.includes(c.grp));
     infoEl.innerHTML = `Periode: <b>${fmtTgl(dari)}</b> s/d <b>${fmtTgl(sampai)}</b> · ${DR_GH_LABEL[ghMode] || ''} · <b>${cols.length}</b> kolom data`
       + (cols.some(c => c.grp.startsWith('hy')) ? ((ghMode === 'gh1' || ghMode === 'gh2') ? '<br><small>Hyoshii menerima gabungan GH 1 & 2, jadi angka “Terima Hyoshii” di sini <b>dibagi proporsional</b> sesuai porsi kirim GH ini per tanggal (per grade, reject, dan pack). Untuk angka asli pakai mode Gabungan.</small>' : '<br><small>Data Hyoshii satu kesatuan per tanggal (tampil di baris GH 1+2; selisih = diterima − total kirim hari itu). Paling mudah dibaca di mode Gabungan.</small>') : '')
-      + (needGlobal ? '<br><small>Reject Fresh/Frozen tercampur GH 1 & 2: dibagi otomatis ke tiap GH (dasar: ' + ({ reject: 'total reject', panen: 'panen', kirim: 'kirim grade' }[alokBasis()]) + '). Tamu tetap di baris 🌐 Global; mode Gabungan menampilkan totalnya.</small>' : '');
+      + (needGlobal ? '<br><small>Reject Fresh/Frozen tercampur GH 1 & 2: dibagi otomatis ke tiap GH (dasar: ' + ({ reject: 'total reject', panen: 'panen', kirim: 'kirim grade' }[alokBasis()]) + '). Tamu tetap di baris 🌐 Global; mode Gabungan menampilkan totalnya.</small>' : '')
+      + (cols.some(c => c.grp === 'susut') ? '<br><small>Susut = layak jual (panen − reject kebun − reject prosesing) − tamu/sampel (mika dikonversi ke kg) − dikemas. Tamu dibagi ke GH sesuai porsi layak jual hari itu; hari tanpa panen tampil di baris Global.</small>' : '');
   }
 
   // Header 2 baris: kelompok + kolom
@@ -2000,7 +2044,7 @@ function renderDetailReject() {
     tfoot.innerHTML = `<tr><td colspan="2" style="${cell}text-align:center;">TOTAL</td>`
       + cols.map(c => {
         let v = '';
-        if (c.t === 'pct') v = T.rate === null ? '-' : T.rate.toFixed(2) + '%';
+        if (c.t === 'pct') { const pv = c.id === 'rate' ? T.rate : T[c.id]; v = (pv === null || pv === undefined) ? '-' : pv.toFixed(2) + '%'; }
         else if (c.t === 'int') v = String(Math.round(T[c.id] || 0));
         else if (c.t === 'kg') v = (T[c.id] || 0).toFixed(2);
         return `<td style="${cell}">${v}</td>`;
