@@ -6,7 +6,7 @@ const HYOSHII_STORAGE_KEY = 'hyoshii_awb_v1';
 const POPULASI_STORAGE_KEY = 'populasi_awb_v1';
 
 // ========== KONFIGURASI ==========
-const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGVbmBfHusnBG_CPHwmuWtdCfb2vlKwKv9y3SABn9ZuV12LOcmABlkJyDmbtjNeIc-Ag/exec';
+const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3Y7QjYkRYF4AyxZVSHHFwf4pVxWaUwHmckbj3dOpq2JYuNuMcxvuIJ1WFp77A3-CmCw/exec';
 const APP_VERSION_KEY = 'awb_app_version_v1';
 const WELCOMED_KEY = 'awb_welcomed_v1';
 
