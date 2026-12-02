@@ -1,5 +1,5 @@
 {
-  "version": "1.15.4",
+  "version": "1.16.0",
   "released": "2026-12-02",
-  "notes": "Presentasi: rekonsiliasi panen → dikirim kini pas (reject tidak dikirim + tamu + selisih), tamu mika dikonversi ke kg, layak jual = panen − reject − tamu"
+  "notes": "Baru: tab Stok Reject (chiller, freezer, reject dibuang) di Rekap Panen; Presentasi: rekonsiliasi reject (dibuang, stok, tamu, susut) + cek stok"
 }

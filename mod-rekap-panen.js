@@ -15,7 +15,8 @@ const PN_FIELDS = {
   proc:  ['rp_crack', 'rp_poli', 'rp_hpt', 'rp_bruise', 'rp_overripe', 'rp_kuning', 'rp_frozen', 'rp_albino',
           'k_hatsu', 'k_a11', 'k_a15', 'm_hatsu', 'm_a11', 'm_a15'],
   procGlobal: ['k_frozen', 'k_rfresh'],
-  tamu:  ['t_curah', 't_hatsu', 't_a11', 't_a15']
+  tamu:  ['t_curah', 't_hatsu', 't_a11', 't_a15'],
+  stok:  ['s_chiller', 's_freezer', 's_buang'] // sengaja TIDAK masuk PN_ALL_NUM: kosong (belum dihitung) beda dengan 0 (stok kosong)
 };
 const PN_ALL_NUM = [].concat(PN_FIELDS.panen, PN_FIELDS.proc, PN_FIELDS.procGlobal, PN_FIELDS.tamu);
 
@@ -57,6 +58,7 @@ function showPanenTab(name, btn) {
   document.querySelectorAll('#panen-tabs .sub-tab').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   hitungAllPanen();
+  if (name === 'stok') pnStokInfo();
 }
 
 function showPanenTop(name, btn) {
@@ -180,10 +182,20 @@ function loadPanenForDate() {
     if (PN_FIELDS.tamu.some(k => (g[k] || 0) > 0) || String(g.t_ket || '').trim()) savedTamu = true;
   }
 
+  let savedStok = false;
+  if (g) {
+    PN_FIELDS.stok.forEach(k => {
+      const el = document.getElementById(pnId(k));
+      if (el && g[k] !== undefined && g[k] !== null && g[k] !== '') { el.value = g[k]; savedStok = true; }
+    });
+  }
+
   pnSetStatus('panen', savedPanen);
   pnSetStatus('proc', savedProc);
   pnSetStatus('tamu', savedTamu);
+  pnSetStatus('stok', savedStok);
   hitungAllPanen();
+  pnStokInfo();
 }
 
 // ========== SIMPAN PER TAB ==========
@@ -238,6 +250,98 @@ function simpanTabTamu() {
   if (!pnUpsert(db, tgl, 'GLOBAL', fields, false)) { showToast('Isi minimal 1 data tamu / sampel!', 'error'); return; }
   window.__pnDb = db;
   pnFinishSave('✅ Tamu / Sampel tersimpan!');
+}
+
+// ========== STOK REJECT (chiller + freezer) & REKONSILIASI REJECT ==========
+// Rumus tertutup: stok awal + reject dihasilkan - HPT (dibuang) - dibuang lain - reject dikirim = stok akhir
+function pnNum(v) { return Number(v) || 0; }
+function pnHas(v) { return v !== undefined && v !== null && v !== ''; }
+function pnPrevDay(s) { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+// Reject dihasilkan (R), HPT (H), dibuang lain (B), dikirim (W) untuk tanggal > fromExcl dan <= toIncl
+function pnRejFlow(fromExcl, toIncl) {
+  const all = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
+  const o = { R: 0, H: 0, B: 0, W: 0 };
+  all.forEach(x => {
+    if (!x.tgl || (fromExcl && x.tgl <= fromExcl) || x.tgl > toIncl) return;
+    if (x.gh !== 'GLOBAL') {
+      const hpt = pnNum(x.rk_hpt) + pnNum(x.rp_hpt);
+      o.R += pnNum(x.rk_crack) + pnNum(x.rk_poli) + pnNum(x.rk_hpt) + pnNum(x.rp_crack) + pnNum(x.rp_poli) + pnNum(x.rp_hpt)
+        + pnNum(x.rp_bruise) + pnNum(x.rp_overripe) + pnNum(x.rp_kuning) + pnNum(x.rp_frozen) + pnNum(x.rp_albino);
+      o.H += hpt;
+    } else {
+      o.B += pnNum(x.s_buang);
+    }
+    o.W += pnNum(x.k_frozen) + pnNum(x.k_rfresh);
+  });
+  return o;
+}
+
+// Daftar penghitungan stok (hanya tanggal yang chiller/freezer-nya diisi), urut tanggal
+function pnStokOps() {
+  const all = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
+  return all.filter(x => x.gh === 'GLOBAL' && x.tgl && (pnHas(x.s_chiller) || pnHas(x.s_freezer)))
+    .map(x => ({ tgl: x.tgl, c: pnNum(x.s_chiller), f: pnNum(x.s_freezer), total: pnNum(x.s_chiller) + pnNum(x.s_freezer) }))
+    .sort((a, b) => a.tgl.localeCompare(b.tgl));
+}
+
+// Cek stok: dua penghitungan terakhir (sampai tanggal 'end') -> stok seharusnya vs tercatat
+function pnRejControl(end) {
+  const ops = pnStokOps().filter(o => o.tgl <= end);
+  if (!ops.length) return { state: 'none' };
+  const akhir = ops[ops.length - 1];
+  if (ops.length === 1) return { state: 'one', akhir: akhir };
+  const awal = ops[ops.length - 2];
+  const f = pnRejFlow(awal.tgl, akhir.tgl);
+  const expected = f.R - f.H - f.B - f.W;
+  const actual = akhir.total - awal.total;
+  return { state: 'ok', awal: awal, akhir: akhir, expected: expected, actual: actual, diff: actual - expected };
+}
+
+function pnStokInfo() {
+  const box = document.getElementById('pn-stok-info');
+  if (!box) return;
+  const tglEl = document.getElementById('panen-tgl');
+  const tgl = tglEl ? tglEl.value : '';
+  if (!tgl) { box.innerHTML = ''; return; }
+  const fmt = v => (Math.round(v * 100) / 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
+  const cEl = document.getElementById('s-chiller'), fEl = document.getElementById('s-freezer'), bEl = document.getElementById('s-buang');
+  const entered = (cEl && cEl.value !== '') || (fEl && fEl.value !== '');
+  const total = pnNum(cEl && cEl.value) + pnNum(fEl && fEl.value);
+  const prev = pnStokOps().filter(o => o.tgl < tgl).pop();
+  if (!prev) {
+    box.innerHTML = 'Belum ada stok awal. Stok yang kamu isi sekarang jadi <b>stok awal</b>; pengecekan baru bisa dilakukan pada penghitungan berikutnya.';
+    return;
+  }
+  const f = pnRejFlow(prev.tgl, tgl);
+  // dibuang lain pada tanggal ini diambil dari isian form (bukan yang tersimpan)
+  const saved = (JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]').find(x => x.gh === 'GLOBAL' && x.tgl === tgl) || {}).s_buang;
+  const B = f.B - pnNum(saved) + pnNum(bEl && bEl.value);
+  const expected = prev.total + f.R - f.H - B - f.W;
+  let html = 'Stok terakhir dihitung <b>' + prev.tgl + '</b>: ' + fmt(prev.total) + ' kg. Ditambah reject baru ' + fmt(f.R) + ', dikurangi HPT ' + fmt(f.H) + ', dibuang lain ' + fmt(B) + ', dikirim ' + fmt(f.W) + ' → stok <b>seharusnya ' + fmt(expected) + ' kg</b>.';
+  if (entered) {
+    const diff = total - expected;
+    const ok = Math.abs(diff) <= Math.max(2, Math.abs(expected) * 0.05);
+    html += ' Kamu isi ' + fmt(total) + ' kg → selisih <b style="color:' + (ok ? '#166534' : '#b91c1c') + ';">' + sg(diff) + ' kg</b> ' + (ok ? '✓ cocok' : '⚠ cek lagi hitungan fisik, reject yang dibuang, atau reject dikirim');
+  }
+  box.innerHTML = html;
+}
+
+function simpanTabStok() {
+  const tgl = pnGetTgl(); if (!tgl) return;
+  const db = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
+  const vals = {};
+  PN_FIELDS.stok.forEach(k => {
+    const el = document.getElementById(pnId(k));
+    if (el && String(el.value).trim() !== '') vals[k] = Math.max(0, parseFloat(el.value) || 0);
+  });
+  let idx = db.findIndex(x => x.tgl === tgl && ghOf(x) === 'GLOBAL');
+  if (!Object.keys(vals).length && idx === -1) { showToast('Isi minimal 1 data stok reject!', 'error'); return; }
+  if (idx === -1) { db.push(pnBlankRecord(tgl, 'GLOBAL')); idx = db.length - 1; }
+  PN_FIELDS.stok.forEach(k => { if (k in vals) db[idx][k] = vals[k]; else delete db[idx][k]; });
+  window.__pnDb = db;
+  pnFinishSave('✅ Stok Reject tersimpan!');
 }
 
 // Reset hanya tab yang sedang aktif (form saja; data tersimpan tidak dihapus)
@@ -395,6 +499,11 @@ function generateWATextFromItem(item) {
     t += `Tamu A11 : ${fmtInt(item.t_a11)} pcs\n`;
     t += `Tamu A15 : ${fmtInt(item.t_a15)} pcs\n`;
     if (item.t_ket) t += `Ket: ${item.t_ket}\n`;
+    if (item.s_chiller !== undefined || item.s_freezer !== undefined || item.s_buang) {
+      t += `\nStok Reject Chiller : ${fmtKg(item.s_chiller)} kg\n`;
+      t += `Stok Reject Freezer : ${fmtKg(item.s_freezer)} kg\n`;
+      if (item.s_buang) t += `Reject Dibuang (selain HPT) : ${fmtKg(item.s_buang)} kg\n`;
+    }
     return t;
   }
 
@@ -774,6 +883,12 @@ function editDataPanen(id) {
       <div class="input-group"><label>Tamu A11 (Pcs)</label><input type="number" id="edit-t-a11" value="${item.t_a11 || 0}"></div>
       <div class="input-group"><label>Tamu A15 (Pcs)</label><input type="number" id="edit-t-a15" value="${item.t_a15 || 0}"></div>
       <div class="input-group"><label>Keterangan Tamu</label><input type="text" id="edit-t-ket" value="${(item.t_ket || '').replace(/"/g, '&quot;')}"></div>
+
+      <hr style="border:0;border-top:2px solid #e5e7eb;margin:1rem 0;">
+      <div style="font-size:0.75rem;font-weight:800;color:#2d5016;text-transform:uppercase;margin-bottom:0.75rem;">📦 Stok Reject (kosongkan = tidak dihitung)</div>
+      <div class="input-group"><label>Stok Chiller (Kg)</label><input type="number" step="0.01" id="edit-s-chiller" value="${pnHas(item.s_chiller) ? item.s_chiller : ''}"></div>
+      <div class="input-group"><label>Stok Freezer (Kg)</label><input type="number" step="0.01" id="edit-s-freezer" value="${pnHas(item.s_freezer) ? item.s_freezer : ''}"></div>
+      <div class="input-group"><label>Reject Dibuang selain HPT (Kg)</label><input type="number" step="0.01" id="edit-s-buang" value="${pnHas(item.s_buang) ? item.s_buang : ''}"></div>
     `;
   }
 
@@ -835,6 +950,12 @@ function saveEditPanen() {
     t_a15: gInt('edit-t-a15'),
     t_ket: gStr('edit-t-ket')
   };
+  // Stok reject (hanya ada di modal record GLOBAL): kosong = hapus field (artinya tidak dihitung)
+  PN_FIELDS.stok.forEach(k => {
+    const el = document.getElementById('edit-' + k.replace('_', '-'));
+    if (!el) return;
+    if (String(el.value).trim() === '') delete db[idx][k]; else db[idx][k] = Math.max(0, parseFloat(el.value) || 0);
+  });
   
   localStorage.setItem(PANEN_STORAGE_KEY, JSON.stringify(db));
   showToast('✅ Data berhasil diupdate!');

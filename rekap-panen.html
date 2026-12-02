@@ -74,6 +74,7 @@
     <button class="sub-tab active" onclick="showPanenTab('panen', this)">🌾 Panen &amp; Reject Kebun <span class="pn-status empty" id="pn-status-panen"></span></button>
     <button class="sub-tab" onclick="showPanenTab('proc', this)">🏭 Reject &amp; Pengiriman <span class="pn-status empty" id="pn-status-proc"></span></button>
     <button class="sub-tab" onclick="showPanenTab('tamu', this)">🎁 Tamu / Sampel <span class="pn-status empty" id="pn-status-tamu"></span></button>
+    <button class="sub-tab" onclick="showPanenTab('stok', this)">📦 Stok Reject <span class="pn-status empty" id="pn-status-stok"></span></button>
   </div>
 
   <!-- ================= TAB 1: PANEN & REJECT KEBUN ================= -->
@@ -271,6 +272,24 @@
 
     <div class="btn-group">
       <button class="btn btn-primary" onclick="simpanTabTamu()">💾 Simpan Tamu / Sampel</button>
+    </div>
+  </div>
+
+  <!-- ================= TAB 4: STOK REJECT ================= -->
+  <div id="pn-panel-stok" class="pn-panel">
+    <div class="card">
+      <div class="card-title">📦 8. Stok Reject (Global Pabrik)</div>
+      <div class="pn-note" style="margin-top:0;margin-bottom:0.75rem;">Isi stok reject yang benar-benar ada saat dihitung (akhir hari atau akhir minggu). Reject <b>HPT otomatis dihitung dibuang</b>, tidak perlu diisi. Kosongkan kalau hari ini tidak dihitung; isi 0 kalau memang kosong.</div>
+      <div class="row-3">
+        <div class="input-group"><label>Stok Chiller (Kg) · reject fresh</label><input type="number" step="0.01" id="s-chiller" placeholder="kosong = tidak dihitung" oninput="pnStokInfo()"></div>
+        <div class="input-group"><label>Stok Freezer (Kg) · reject frozen</label><input type="number" step="0.01" id="s-freezer" placeholder="kosong = tidak dihitung" oninput="pnStokInfo()"></div>
+        <div class="input-group"><label>Reject Dibuang selain HPT (Kg)</label><input type="number" step="0.01" id="s-buang" placeholder="0.00" oninput="pnStokInfo()"></div>
+      </div>
+      <div id="pn-stok-info" class="pn-note" style="margin-top:0.75rem;"></div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="simpanTabStok()">💾 Simpan Stok Reject</button>
     </div>
   </div>
 
