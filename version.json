@@ -1,5 +1,5 @@
 {
-  "version": "1.16.1",
+  "version": "1.16.2",
   "released": "2026-12-02",
-  "notes": "Data Rekap (Dashboard Panen): opsi kolom Susut harian (layak jual, tamu, dikemas, susut kg, susut %)"
+  "notes": "Data Rekap (Dashboard Panen): opsi Reject Kebun, Reject Prosesing & rate masing-masing; Data Rekap (Dashboard Panen): opsi kolom Susut harian (layak jual, tamu, dikemas, susut kg, susut %)"
 }

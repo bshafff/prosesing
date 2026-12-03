@@ -1594,8 +1594,12 @@ const DR_COLS = [
   { id: 'kuning',      grp: 'reject', label: 'Kuning',      t: 'kg' },
   { id: 'frozen',      grp: 'reject', label: 'Frozen',      t: 'kg' },
   { id: 'albino',      grp: 'reject', label: 'Albino',      t: 'kg' },
-  { id: 'rej_total',   grp: 'reject', label: 'Total Reject',t: 'kg', bold: true },
+  { id: 'rej_kebun',   grp: 'reject', label: 'Reject Kebun',     t: 'kg' },
+  { id: 'rej_prosesing', grp: 'reject', label: 'Reject Prosesing', t: 'kg' },
+  { id: 'rej_total',   grp: 'reject', label: 'Total Reject (Kebun+Prosesing)',t: 'kg', bold: true },
   { id: 'rate',        grp: 'reject', label: 'Reject Rate', t: 'pct', bold: true },
+  { id: 'rate_kebun',  grp: 'reject', label: 'Rate Kebun',  t: 'pct' },
+  { id: 'rate_prosesing', grp: 'reject', label: 'Rate Prosesing', t: 'pct' },
 
   { id: 'k_hatsu',     grp: 'kirim',  label: 'Hatsuhana',   t: 'kg' },
   { id: 'k_a11',       grp: 'kirim',  label: 'Grade A',     t: 'kg' },
@@ -1796,6 +1800,10 @@ function drDerive(r) {
   r.albino = r.rp_albino;
   r.rej_total = r.crack + r.poli + r.hpt + r.bruise + r.overripe + r.kuning + r.frozen + r.albino;
   r.rate = r.panen_total > 0 ? (r.rej_total / r.panen_total * 100) : null;
+  r.rej_kebun = r.rk_total;
+  r.rej_prosesing = r.rp_crack + r.rp_poli + r.rp_hpt + r.bruise + r.overripe + r.kuning + r.frozen + r.albino;
+  r.rate_kebun = r.panen_total > 0 ? (r.rej_kebun / r.panen_total * 100) : null;
+  r.rate_prosesing = r.panen_total > 0 ? (r.rej_prosesing / r.panen_total * 100) : null;
   r.kirim_total = r.k_hatsu + r.k_a11 + r.k_a15 + r.k_rfresh + r.k_frozen;
   r.m_total = r.m_hatsu + r.m_a11 + r.m_a15;
   // Hyoshii: satu kesatuan per tanggal; selisih = diterima - TOTAL kirim hari itu (semua GH + reject)
@@ -1963,6 +1971,8 @@ function drTotals(rows) {
   const panen = rows.reduce((a, r) => a + (r.panen_total || 0), 0);
   const rej = rows.reduce((a, r) => a + (r.rej_total || 0), 0);
   T.rate = panen > 0 ? rej / panen * 100 : null;
+  T.rate_kebun = panen > 0 ? (T.rej_kebun || 0) / panen * 100 : null;
+  T.rate_prosesing = panen > 0 ? (T.rej_prosesing || 0) / panen * 100 : null;
   T.sl_pct = (T.sl_layak || 0) > 0 ? T.sl_kg / T.sl_layak * 100 : null;
   return T;
 }
@@ -2044,7 +2054,7 @@ function renderDetailReject() {
     tfoot.innerHTML = `<tr><td colspan="2" style="${cell}text-align:center;">TOTAL</td>`
       + cols.map(c => {
         let v = '';
-        if (c.t === 'pct') { const pv = c.id === 'rate' ? T.rate : T[c.id]; v = (pv === null || pv === undefined) ? '-' : pv.toFixed(2) + '%'; }
+        if (c.t === 'pct') { const pv = T[c.id]; v = (pv === null || pv === undefined) ? '-' : pv.toFixed(2) + '%'; }
         else if (c.t === 'int') v = String(Math.round(T[c.id] || 0));
         else if (c.t === 'kg') v = (T[c.id] || 0).toFixed(2);
         return `<td style="${cell}">${v}</td>`;

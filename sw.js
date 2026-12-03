@@ -1,4 +1,4 @@
-const CACHE_NAME = 'awb-processing-v112';
+const CACHE_NAME = 'awb-processing-v113';
 const ASSETS = [
   './',
   './index.html',
