@@ -1589,17 +1589,13 @@ const DR_COLS = [
   { id: 'crack',       grp: 'reject', label: 'Crack',       t: 'kg' },
   { id: 'poli',        grp: 'reject', label: 'Polinasi',    t: 'kg' },
   { id: 'hpt',         grp: 'reject', label: 'HPT',         t: 'kg' },
-  { id: 'bruise',      grp: 'reject', label: 'Bruise',      t: 'kg' },
-  { id: 'overripe',    grp: 'reject', label: 'Overripe',    t: 'kg' },
-  { id: 'kuning',      grp: 'reject', label: 'Kuning',      t: 'kg' },
-  { id: 'frozen',      grp: 'reject', label: 'Frozen',      t: 'kg' },
-  { id: 'albino',      grp: 'reject', label: 'Albino',      t: 'kg' },
-  { id: 'rej_kebun',   grp: 'reject', label: 'Reject Kebun',     t: 'kg' },
-  { id: 'rej_prosesing', grp: 'reject', label: 'Reject Prosesing', t: 'kg' },
-  { id: 'rej_total',   grp: 'reject', label: 'Total Reject (Kebun+Prosesing)',t: 'kg', bold: true },
+  { id: 'bruise',      grp: 'reject', label: 'Bruise',      t: 'kg', prosOnly: true },
+  { id: 'overripe',    grp: 'reject', label: 'Overripe',    t: 'kg', prosOnly: true },
+  { id: 'kuning',      grp: 'reject', label: 'Kuning',      t: 'kg', prosOnly: true },
+  { id: 'frozen',      grp: 'reject', label: 'Frozen',      t: 'kg', prosOnly: true },
+  { id: 'albino',      grp: 'reject', label: 'Albino',      t: 'kg', prosOnly: true },
+  { id: 'rej_total',   grp: 'reject', label: 'Total Reject',t: 'kg', bold: true },
   { id: 'rate',        grp: 'reject', label: 'Reject Rate', t: 'pct', bold: true },
-  { id: 'rate_kebun',  grp: 'reject', label: 'Rate Kebun',  t: 'pct' },
-  { id: 'rate_prosesing', grp: 'reject', label: 'Rate Prosesing', t: 'pct' },
 
   { id: 'k_hatsu',     grp: 'kirim',  label: 'Hatsuhana',   t: 'kg' },
   { id: 'k_a11',       grp: 'kirim',  label: 'Grade A',     t: 'kg' },
@@ -1662,6 +1658,25 @@ const DR_PREF_KEY = 'awb_dash_rekap_pref_v1';
 const DR_DEFAULT_COLS = ['panen_total', 'crack', 'poli', 'hpt', 'bruise', 'overripe', 'kuning', 'frozen', 'albino', 'rej_total', 'rate'];
 
 let drSelected = null;      // Set id kolom terpilih
+let drRejMode = 'gabungan'; // 'gabungan' | 'kebun' | 'prosesing'
+const DR_REJ_MODES = [
+  { id: 'gabungan',  label: 'Reject Gabungan (Kebun + Prosesing)' },
+  { id: 'kebun',     label: 'Reject Kebun (Crack, Polinasi, HPT)' },
+  { id: 'prosesing', label: 'Reject Prosesing' }
+];
+function drColVisible(c) { return !(drRejMode === 'kebun' && c.prosOnly); }
+function drColLabel(c) {
+  if (c.id === 'rej_total') return drRejMode === 'kebun' ? 'Total Reject Kebun' : drRejMode === 'prosesing' ? 'Total Reject Prosesing' : 'Total Reject';
+  if (c.id === 'rate') return drRejMode === 'kebun' ? 'Rate Reject Kebun' : drRejMode === 'prosesing' ? 'Rate Reject Prosesing' : 'Reject Rate';
+  return c.label;
+}
+function setDetailRejMode(m) {
+  if (!DR_REJ_MODES.some(x => x.id === m)) return;
+  drRejMode = m;
+  drSavePref();
+  buildDetailColsPanel();
+  renderDetailReject();
+}
 let detailRejectExport = null;
 
 function drEsc(s) {
@@ -1674,6 +1689,7 @@ function drLoadPref() {
   const valid = new Set(DR_COLS.map(c => c.id));
   const cols = pref && Array.isArray(pref.cols) ? pref.cols.filter(id => valid.has(id)) : null;
   drSelected = new Set(cols && cols.length ? cols : DR_DEFAULT_COLS);
+  drRejMode = pref && DR_REJ_MODES.some(x => x.id === pref.rej) ? pref.rej : 'gabungan';
   const ghEl = document.getElementById('detail-gh');
   if (ghEl && pref && pref.gh && ghEl.querySelector(`option[value="${pref.gh}"]`)) ghEl.value = pref.gh;
 }
@@ -1681,7 +1697,7 @@ function drLoadPref() {
 function drSavePref() {
   try {
     const ghEl = document.getElementById('detail-gh');
-    localStorage.setItem(DR_PREF_KEY, JSON.stringify({ cols: [...drSelected], gh: ghEl ? ghEl.value : 'pisah' }));
+    localStorage.setItem(DR_PREF_KEY, JSON.stringify({ cols: [...drSelected], gh: ghEl ? ghEl.value : 'pisah', rej: drRejMode }));
   } catch (e) { /* abaikan */ }
 }
 
@@ -1690,17 +1706,23 @@ function buildDetailColsPanel() {
   if (!panel) return;
   if (!drSelected) drLoadPref();
   panel.innerHTML = DR_GROUPS.map(g => {
-    const cols = DR_COLS.filter(c => c.grp === g.id);
+    const cols = DR_COLS.filter(c => c.grp === g.id && drColVisible(c));
     const allOn = cols.every(c => drSelected.has(c.id));
     const items = cols.map(c => `
       <label style="display:flex;align-items:center;gap:0.3rem;font-weight:normal;cursor:pointer;font-size:0.8rem;">
-        <input type="checkbox" class="dr-col-chk" data-grp="${g.id}" value="${c.id}" ${drSelected.has(c.id) ? 'checked' : ''} onchange="onDetailColToggle(this)"> ${drEsc(c.label)}
+        <input type="checkbox" class="dr-col-chk" data-grp="${g.id}" value="${c.id}" ${drSelected.has(c.id) ? 'checked' : ''} onchange="onDetailColToggle(this)"> ${drEsc(drColLabel(c))}
       </label>`).join('');
+    const modeBar = g.id !== 'reject' ? '' : `
+        <div style="display:flex;flex-wrap:wrap;gap:0.3rem 1rem;margin:0 0 0.45rem;padding:0.35rem 0.5rem;background:#fff7ed;border-radius:6px;">
+          ${DR_REJ_MODES.map(m => `<label style="display:flex;align-items:center;gap:0.3rem;font-weight:600;cursor:pointer;font-size:0.8rem;">
+            <input type="radio" name="dr-rej-mode" value="${m.id}" ${drRejMode === m.id ? 'checked' : ''} onchange="setDetailRejMode(this.value)"> ${m.label}
+          </label>`).join('')}
+        </div>`;
     return `
       <div style="border:1px solid #e5e7eb;border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:0.5rem;">
         <label style="display:flex;align-items:center;gap:0.4rem;font-weight:700;cursor:pointer;margin-bottom:0.35rem;">
           <input type="checkbox" id="dr-grp-${g.id}" ${allOn ? 'checked' : ''} onchange="onDetailGroupToggle('${g.id}', this.checked)"> ${g.label}
-        </label>
+        </label>${modeBar}
         <div style="display:flex;flex-wrap:wrap;gap:0.4rem 1rem;">${items}</div>
       </div>`;
   }).join('');
@@ -1711,7 +1733,7 @@ function drSyncGroupBoxes() {
   DR_GROUPS.forEach(g => {
     const box = document.getElementById('dr-grp-' + g.id);
     if (!box) return;
-    box.checked = DR_COLS.filter(c => c.grp === g.id).every(c => drSelected.has(c.id));
+    box.checked = DR_COLS.filter(c => c.grp === g.id && drColVisible(c)).every(c => drSelected.has(c.id));
   });
 }
 
@@ -1723,7 +1745,7 @@ function onDetailColToggle(el) {
 }
 
 function onDetailGroupToggle(grpId, on) {
-  DR_COLS.filter(c => c.grp === grpId).forEach(c => { if (on) drSelected.add(c.id); else drSelected.delete(c.id); });
+  DR_COLS.filter(c => c.grp === grpId && drColVisible(c)).forEach(c => { if (on) drSelected.add(c.id); else drSelected.delete(c.id); });
   document.querySelectorAll(`.dr-col-chk[data-grp="${grpId}"]`).forEach(chk => { chk.checked = on; });
   drSavePref();
   renderDetailReject();
@@ -1790,20 +1812,19 @@ function drNewRow(tgl, gh) {
 function drDerive(r) {
   r.rk_total = r.rk_crack + r.rk_poli + r.rk_hpt;
   r.panen_total = r.p_hatsu + r.p_gradea + r.p_gradeb + r.rk_total;
-  r.crack = r.rk_crack + r.rp_crack;
-  r.poli = r.rk_poli + r.rp_poli;
-  r.hpt = r.rk_hpt + r.rp_hpt;
-  r.bruise = r.rp_bruise;
-  r.overripe = r.rp_overripe;
-  r.kuning = r.rp_kuning;
-  r.frozen = r.rp_frozen;
-  r.albino = r.rp_albino;
+  // Mode reject: gabungan (kebun+prosesing) / kebun saja / prosesing saja
+  const wk = drRejMode !== 'prosesing' ? 1 : 0;  // ikutkan reject kebun
+  const wp = drRejMode !== 'kebun' ? 1 : 0;      // ikutkan reject prosesing
+  r.crack = wk * r.rk_crack + wp * r.rp_crack;
+  r.poli = wk * r.rk_poli + wp * r.rp_poli;
+  r.hpt = wk * r.rk_hpt + wp * r.rp_hpt;
+  r.bruise = wp * r.rp_bruise;
+  r.overripe = wp * r.rp_overripe;
+  r.kuning = wp * r.rp_kuning;
+  r.frozen = wp * r.rp_frozen;
+  r.albino = wp * r.rp_albino;
   r.rej_total = r.crack + r.poli + r.hpt + r.bruise + r.overripe + r.kuning + r.frozen + r.albino;
   r.rate = r.panen_total > 0 ? (r.rej_total / r.panen_total * 100) : null;
-  r.rej_kebun = r.rk_total;
-  r.rej_prosesing = r.rp_crack + r.rp_poli + r.rp_hpt + r.bruise + r.overripe + r.kuning + r.frozen + r.albino;
-  r.rate_kebun = r.panen_total > 0 ? (r.rej_kebun / r.panen_total * 100) : null;
-  r.rate_prosesing = r.panen_total > 0 ? (r.rej_prosesing / r.panen_total * 100) : null;
   r.kirim_total = r.k_hatsu + r.k_a11 + r.k_a15 + r.k_rfresh + r.k_frozen;
   r.m_total = r.m_hatsu + r.m_a11 + r.m_a15;
   // Hyoshii: satu kesatuan per tanggal; selisih = diterima - TOTAL kirim hari itu (semua GH + reject)
@@ -1971,8 +1992,6 @@ function drTotals(rows) {
   const panen = rows.reduce((a, r) => a + (r.panen_total || 0), 0);
   const rej = rows.reduce((a, r) => a + (r.rej_total || 0), 0);
   T.rate = panen > 0 ? rej / panen * 100 : null;
-  T.rate_kebun = panen > 0 ? (T.rej_kebun || 0) / panen * 100 : null;
-  T.rate_prosesing = panen > 0 ? (T.rej_prosesing || 0) / panen * 100 : null;
   T.sl_pct = (T.sl_layak || 0) > 0 ? T.sl_kg / T.sl_layak * 100 : null;
   return T;
 }
@@ -1994,7 +2013,7 @@ function renderDetailReject() {
   const sampai = document.getElementById('detail-reject-sampai').value;
   const ghEl = document.getElementById('detail-gh');
   const ghMode = ghEl ? ghEl.value : 'pisah';
-  const cols = DR_COLS.filter(c => drSelected.has(c.id));
+  const cols = DR_COLS.filter(c => drSelected.has(c.id) && drColVisible(c)).map(c => ({ ...c, label: drColLabel(c) }));
 
   if (tfoot) tfoot.innerHTML = '';
   head.innerHTML = '';
@@ -2054,7 +2073,7 @@ function renderDetailReject() {
     tfoot.innerHTML = `<tr><td colspan="2" style="${cell}text-align:center;">TOTAL</td>`
       + cols.map(c => {
         let v = '';
-        if (c.t === 'pct') { const pv = T[c.id]; v = (pv === null || pv === undefined) ? '-' : pv.toFixed(2) + '%'; }
+        if (c.t === 'pct') { const pv = c.id === 'rate' ? T.rate : T[c.id]; v = (pv === null || pv === undefined) ? '-' : pv.toFixed(2) + '%'; }
         else if (c.t === 'int') v = String(Math.round(T[c.id] || 0));
         else if (c.t === 'kg') v = (T[c.id] || 0).toFixed(2);
         return `<td style="${cell}">${v}</td>`;
