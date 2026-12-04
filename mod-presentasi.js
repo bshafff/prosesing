@@ -332,11 +332,22 @@ function psKemasanSlide(a, b) {
   const st = currentStockStateKemasan || {}, ak = currentAksesoris || {};
   const f0 = v => mgN(v, 0);
   const mrows = masterJenisKemasan.map(m => { const x = acc[m.name], s = st[m.name] || { gudang: 0, processing: 0 }; return `<tr><td><b>Mika ${m.name}</b></td><td class="r">${f0(x.masuk)}</td><td class="r">${f0(x.kirim)}</td><td class="r">${f0(x.tamu)}</td><td class="r" style="color:#b91c1c">${f0(x.rej)}</td><td class="r">${f0(s.gudang)}</td><td class="r">${f0(s.processing)}</td></tr>`; }).join('');
-  const arow = (nm, unit, x, s1, s2) => `<tr><td><b>${nm}</b></td><td class="r">${f0(x.masuk)} <small>${unit}</small></td><td class="r">${f0(x.pakai)}</td><td class="r">${f0(s1)}</td><td class="r">${f0(s2)}</td></tr>`;
+  // conv (opsional): isi pcs per ball -> tampil "(x ball)" dalam kurung di kolom pcs (Terpakai & Stok processing)
+  // 1 ball = 15 gulungan -> tampil "(10 ball 12 gulungan)"
+  const NF_GULUNGAN = 15;
+  const inBall = (v, conv) => {
+    if (!conv) return '';
+    const g = Math.round((Number(v) || 0) / (conv / NF_GULUNGAN));   // total gulungan (dibulatkan)
+    const ball = Math.floor(g / NF_GULUNGAN), sisa = g % NF_GULUNGAN;
+    const txt = (ball ? ball + ' ball' : '') + (ball && sisa ? ' ' : '') + (sisa ? sisa + ' gulungan' : '') || '0 ball';
+    return ` <small style="color:#6b7280">(${txt})</small>`;
+  };
+  const arow = (nm, unit, x, s1, s2, conv) => `<tr><td><b>${nm}</b></td><td class="r">${f0(x.masuk)} <small>${unit}</small></td><td class="r">${f0(x.pakai)}${inBall(x.pakai, conv)}</td><td class="r">${f0(s1)}</td><td class="r">${f0(s2)}${inBall(s2, conv)}</td></tr>`;
+  const NF_CONV = (typeof AKS_KONVERSI !== 'undefined' && AKS_KONVERSI.netfoam) || 1800;
   const a1 = ak.layer || {}, a2 = ak.sleeve || {}, a3 = ak.stiker || {}, a4 = ak.netfoam || {};
   return `<table class="ps-t sm"><thead><tr><th>Mika</th><th class="r">Masuk gudang (dus)</th><th class="r">Terpakai kirim (pcs)</th><th class="r">Tamu (pcs)</th><th class="r">Reject (pcs)</th><th class="r">Stok gudang (dus)</th><th class="r">Stok processing (pcs)</th></tr></thead><tbody>${mrows}</tbody></table>
     <table class="ps-t sm" style="margin-top:14px;"><thead><tr><th>Aksesoris</th><th class="r">Masuk periode</th><th class="r">Terpakai (pcs)</th><th class="r">Stok gudang</th><th class="r">Stok processing (pcs)</th></tr></thead><tbody>
-    ${arow('Layer', 'dus', aks.layer, a1.gudang, a1.proc)}${arow('Sleeve', 'dus', aks.sleeve, a2.gudang, a2.proc)}${arow('Stiker', 'lembar', aks.stiker, a3.gudang, a3.proc)}${arow('Netfoam', 'ball', aks.netfoam, a4.ball, a4.proc)}</tbody></table>
+    ${arow('Layer', 'dus', aks.layer, a1.gudang, a1.proc)}${arow('Sleeve', 'dus', aks.sleeve, a2.gudang, a2.proc)}${arow('Stiker', 'lembar', aks.stiker, a3.gudang, a3.proc)}${arow('Netfoam', 'ball', aks.netfoam, a4.ball, a4.proc, NF_CONV)}</tbody></table>
     <div class="ps-fn">Stok = kondisi saat ini (bukan akhir periode). Gudang dalam dus/lembar/ball sesuai jenis, processing dalam pcs.</div>`;
 }
 
