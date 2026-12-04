@@ -5,6 +5,13 @@
   </div>
 
   <div class="card">
+    <div class="input-group">
+      <label>Data</label>
+      <select id="ps-gh" onchange="psRender()">
+        <option value="all" selected>Gabungan (GH 1 + GH 2)</option>
+        <option value="split">Per GH (slide GH 1 dan GH 2 dipisah)</option>
+      </select>
+    </div>
     <div class="row-2">
       <div class="input-group"><label>Dari tanggal</label><input type="date" id="ps-from" onchange="psRender()"></div>
       <div class="input-group"><label>Sampai tanggal</label><input type="date" id="ps-to" onchange="psRender()"></div>
