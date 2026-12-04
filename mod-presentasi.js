@@ -205,7 +205,7 @@ function psBuildSlides(a, b) {
     </tr></table>${per}`]);
 
   // 2. Alur panen sampai Hyoshii
-  const bar = (lab, val, w, color, sub) => `<div class="ps-fl"><div class="ps-fl-l">${lab}</div><div class="ps-fl-b"><div style="width:${Math.max(2, w)}%;background:${color};"></div></div><div class="ps-fl-v">${val}<small>${sub || ''}</small></div></div>`;
+  const bar = (lab, val, w, color, sub) => `<div class="ps-fl"><div class="ps-fl-l">${lab}</div><div class="ps-fl-b"><svg width="420" height="28" viewBox="0 0 420 28" style="display:block;"><rect x="0" y="0" width="${(420 * Math.min(100, Math.max(2, Number(w) || 0)) / 100).toFixed(1)}" height="28" rx="4" fill="${color}"/></svg></div><div class="ps-fl-v">${val}<small>${sub || ''}</small></div></div>`;
   const pctOf = v => A.panen > 0 ? v / A.panen * 100 : 0;
   let flow = bar('Panen total', mgN(A.panen) + ' kg', 100, '#4b5a2b', 'grade + reject kebun')
     + bar('Layak jual', mgN(A.layak) + ' kg', pctOf(A.layak), '#16a34a', mgP(pctOf(A.layak)) + ' dari panen · tanpa reject & tamu')
