@@ -1,7 +1,7 @@
 // ========== PRESENTASI DIVISI PROSESING ==========
 // Slide 1280x720 dibuat otomatis dari data aplikasi sesuai filter tanggal. Teks bisa diedit, gambar bisa ditempel,
 // bisa tampil layar penuh (presentasi), simpan PNG per slide, atau unduh PPTX (satu slide = satu gambar, seperti presentasi IPM).
-const PS = { slides: [], cur: 0, EDIT: {}, IMG: {}, KEY: '' };
+const PS = { slides: [], cur: 0, EDIT: {}, IMG: {}, KEY: '', KEYB: '' }; // KEYB: kunci dasar (periode) untuk foto, dipakai bersama di semua mode
 const PS_C = { OLIVE: '#4b5a2b', HATSU: '#dc2626', A: '#16a34a', B: '#ea580c', REJ: '#64748b', GH1: '#2563eb', GH2: '#ea580c', INK: '#1f2937', MUTE: '#6b7280', LINE: '#e5e7eb' };
 const PS_CAUSES = [['crack', 'Cracking', '#dc2626'], ['poli', 'Polinasi', '#ea580c'], ['hpt', 'HPT', '#f59e0b'], ['bruise', 'Bruise', '#84cc16'], ['overripe', 'Overripe', '#0891b2'], ['kuning', 'Buah Kuning', '#eab308'], ['frozen', 'Frozen <11 gr', '#7c3aed'], ['albino', 'Albino', '#db2777']];
 const $ps = id => document.getElementById(id);
@@ -21,6 +21,9 @@ function psPreset(kind) {
   $ps('ps-from').value = a; $ps('ps-to').value = b;
   psRender();
 }
+
+// ---------- Mode GH: 'all' = gabungan (1 slide), 'split' = slide data panen & reject dibuat per GH (GH 1 lalu GH 2) ----------
+function psMode() { const el = $ps('ps-gh'); return el && el.value === 'split' ? 'split' : 'all'; }
 
 // ---------- Agregasi data ----------
 function psZero() { return { ph: 0, pa: 0, pb: 0, rk: 0, rp: 0, kh: 0, ka: 0, kb: 0, rejKirim: 0, pack: 0, pkH: 0, pkA: 0, pkB: 0, c: { crack: 0, poli: 0, hpt: 0, bruise: 0, overripe: 0, kuning: 0, frozen: 0, albino: 0 } }; }
@@ -174,7 +177,9 @@ function psDeltaPoin(cur, prev, goodUp) {
 
 function psBuildSlides(a, b) {
   const len = mgDaysBetween(a, b), pb = mgAdd(a, -1), pa = mgAdd(pb, -(len - 1));
+  const M = psMode();
   const T = psAgg(a, b), P = psAgg(pa, pb), A = T.all, PA = P.all;
+  const dayT = d => psDerive(psSum(T.days[d].g1, T.days[d].g2));
   const target = parseFloat(localStorage.getItem('awb_mgmt_target') || '10') || 10;
   const hy = mgHyoshii(a, b), phy = mgHyoshii(pa, pb);
   const PR = typeof mgProduktivitas === 'function' ? mgProduktivitas(a, b) : null;
@@ -196,7 +201,7 @@ function psBuildSlides(a, b) {
     </tr><tr>
     ${kb('Diterima Hyoshii', hy ? mgP(hy.pct, 2) : '–', hy ? mgN(hy.recv.total) + ' dari ' + mgN(hy.sent.total) + ' kg dikirim' : 'belum ada data Hyoshii')}
     ${kb('Produktivitas', hasProd ? mgN(PR.all.gpt, 1) + ' <em>g/tanaman</em>' : '–', hasProd ? psDelta(PR.all.gpt, PPR && PPR.all.gpt) : 'isi jumlah tanaman di dashboard')}
-    ${kb('Pack Terkirim', mgN(A.pack, 0), 'dari ' + Object.keys(T.days).filter(d => psDerive(psSum(T.days[d].g1, T.days[d].g2)).panen > 0).length + ' hari panen')}
+    ${kb('Pack Terkirim', mgN(A.pack, 0), 'dari ' + Object.keys(T.days).filter(d => dayT(d).panen > 0).length + ' hari panen')}
     </tr></table>${per}`]);
 
   // 2. Alur panen sampai Hyoshii
@@ -219,7 +224,7 @@ function psBuildSlides(a, b) {
   const sp = v => (v > 0 ? '+' : v < 0 ? '−' : '') + mgN(Math.abs(v)) + ' kg';
   // Pola harian: selisih grade layak jual vs dikemas
   let dPos = 0, dN = 0, dPctSum = 0;
-  Object.keys(T.days).forEach(d => { const t = psDerive(psSum(T.days[d].g1, T.days[d].g2)); if (t.panen > 0 && t.layak > 0) { const gp = t.layak - (T.days[d].tamu || 0) - t.kirimGrade; dN++; dPctSum += gp / t.layak * 100; if (gp > 0) dPos++; } });
+  Object.keys(T.days).forEach(d => { const t = dayT(d); if (t.panen > 0 && t.layak > 0) { const gp = t.layak - (T.days[d].tamu || 0) - t.kirimGrade; dN++; dPctSum += gp / t.layak * 100; if (gp > 0) dPos++; } });
   const dAvg = dN ? dPctSum / dN : 0;
   const restPct = A.panen > 0 ? rest / A.panen * 100 : 0;
   const tamuDet = (T.tamuCurah > 0 ? mgN(T.tamuCurah) + ' kg curah' : '') + (T.tamuCurah > 0 && T.tamuMika > 0 ? ' + ' : '') + (T.tamuMika > 0 ? mgN(T.tamuMika, 0) + ' mika (dikonversi ke kg)' : '');
@@ -242,27 +247,35 @@ function psBuildSlides(a, b) {
   const hyLine = hy ? `Dikirim vs diterima Hyoshii: ${(hy.recv.total - hy.sent.total >= 0 ? '+' : '−') + mgN(Math.abs(hy.recv.total - hy.sent.total))} kg · pack ${(hy.recv.pTotal - hy.sent.pTotal >= 0 ? '+' : '−') + mgN(Math.abs(hy.recv.pTotal - hy.sent.pTotal), 0)} · reject Hyoshii ${hy.recv.rjTotal} pack.` : '';
   S.push(['Alur Panen sampai Hyoshii', `<div class="ps-flow">${flow}</div>${why}${hyLine ? `<div class="ps-fn-abs">${hyLine}</div>` : ''}${per}`]);
 
-  // 3. Persebaran panen
-  const rowsT = bk.list.map((x, i) => {
-    const prev = bk.list[i - 1];
-    const dl = prev && prev.all.panen > 0 ? (x.all.panen - prev.all.panen) / prev.all.panen * 100 : null;
-    return `<tr><td>${psEsc(x.l1)}${x.l2 ? ' <small>' + psEsc(x.l2) + '</small>' : ''}</td><td class="r"><b>${mgN(x.all.panen)}</b></td><td class="r" style="color:${dl === null ? '#9ca3af' : (dl >= 0 ? '#166534' : '#b91c1c')}">${dl === null ? '–' : (dl >= 0 ? '▲ ' : '▼ ') + mgN(Math.abs(dl), 1) + '%'}</td><td class="r">${mgP(x.all.rateKirim)}</td><td class="r">${mgP(x.all.rateRej, 2)}</td></tr>`;
-  });
-  const showRows = rowsT.slice(-5).join('');
-  S.push(['Persebaran Panen Farm AWB', `${psBars(bk.list.slice(-8), 892, 268)}<table class="ps-t sm" style="margin-top:4px;"><thead><tr><th>${bk.daily ? 'Hari' : 'Minggu'}</th><th class="r">Panen (kg)</th><th class="r">vs sebelumnya</th><th class="r">% Terkirim</th><th class="r">Reject Rate</th></tr></thead><tbody>${showRows}</tbody></table>`]);
+  // 3 & 4. Persebaran panen + Recap & breakdown: 1 slide (gabungan) atau 2 versi (GH 1 lalu GH 2) sesuai pilihan Data
+  const gSets = M === 'split' ? [['g1', 'GH 1'], ['g2', 'GH 2']] : [['all', '']];
+  gSets.forEach(([X, XL]) => {
+    const lst = bk.list.map(x => X === 'all' ? x : Object.assign({}, x, { all: x[X] })); // per GH: pakai data GH itu saja
+    // 3. Persebaran panen
+    const rowsT = lst.map((x, i) => {
+      const prev = lst[i - 1];
+      const dl = prev && prev.all.panen > 0 ? (x.all.panen - prev.all.panen) / prev.all.panen * 100 : null;
+      return `<tr><td>${psEsc(x.l1)}${x.l2 ? ' <small>' + psEsc(x.l2) + '</small>' : ''}</td><td class="r"><b>${mgN(x.all.panen)}</b></td><td class="r" style="color:${dl === null ? '#9ca3af' : (dl >= 0 ? '#166534' : '#b91c1c')}">${dl === null ? '–' : (dl >= 0 ? '▲ ' : '▼ ') + mgN(Math.abs(dl), 1) + '%'}</td><td class="r">${mgP(x.all.rateKirim)}</td><td class="r">${mgP(x.all.rateRej, 2)}</td></tr>`;
+    });
+    const showRows = rowsT.slice(-5).join('');
+    S.push([X === 'all' ? 'Persebaran Panen Farm AWB' : 'Persebaran Panen · ' + XL, `${psBars(lst.slice(-8), 892, 268)}<table class="ps-t sm" style="margin-top:4px;"><thead><tr><th>${bk.daily ? 'Hari' : 'Minggu'}</th><th class="r">Panen (kg)</th><th class="r">vs sebelumnya</th><th class="r">% Terkirim</th><th class="r">Reject Rate</th></tr></thead><tbody>${showRows}</tbody></table>`]);
 
-  // 4. Recap panen & breakdown reject
-  const g = (lab, ph, kk, pk, color) => `<tr><td style="color:${color};font-weight:700;">${lab}</td><td class="r">${mgN(ph)}</td><td class="r">${kk === null ? '–' : mgN(kk)}</td><td class="r">${kk === null || !(ph > 0) ? '–' : mgP(kk / ph * 100)}</td><td class="r">${pk === null ? '–' : mgN(pk, 0)}</td></tr>`;
-  const recap = `<table class="ps-t sm"><thead><tr><th>Grade</th><th class="r">Panen (kg)</th><th class="r">Kirim (kg)</th><th class="r">% Kirim</th><th class="r">Pack</th></tr></thead><tbody>
-    ${g('Hatsuhana', A.ph, A.kh, A.pkH, PS_C.HATSU)}${g('Grade A', A.pa, A.ka, A.pkA, PS_C.A)}${g('Grade B', A.pb, A.kb, A.pkB, PS_C.B)}
-    ${g('Reject Kebun', A.rk, null, null, '#dc2626')}${g('Reject dikirim (Fresh/Frozen)', 0, A.rejKirim, null, '#7c3aed')}
-    <tr class="tot"><td>TOTAL</td><td class="r">${mgN(A.panen)}</td><td class="r">${mgN(A.kirim)}</td><td class="r">${mgP(A.rateKirim)}</td><td class="r">${mgN(A.pack, 0)}</td></tr></tbody></table>`;
-  const donutItems = PS_CAUSES.map(c => ({ name: c[1], color: c[2], v: A.c[c[0]] })).filter(i => i.v > 0).sort((x, y) => y.v - x.v);
-  const legend = donutItems.map(i => `<div class="ps-lg"><i style="background:${i.color}"></i>${i.name}<b>${mgN(i.v)} kg</b><span>${mgP(A.rej > 0 ? i.v / A.rej * 100 : 0, 0)}</span></div>`).join('');
-  const rateBox = (lab, v, cls) => `<div class="ps-rb ${cls}"><small>${lab}</small><b>${v}</b></div>`;
-  S.push(['Recap Panen & Breakdown', `${recap}<table class="ps-two" style="margin-top:14px;"><tr><td style="width:270px;">${psDonut(donutItems, A.rej, 240)}</td><td style="padding-top:6px;">${legend}</td><td style="width:230px;">${rateBox('Reject Kebun', mgN(A.rk) + ' kg', 'g')}${rateBox('Reject Prosesing', mgN(A.rp) + ' kg', 'r')}${rateBox('Reject Rate', mgP(rr, 2), 'o')}</td></tr></table>`]);
+    const AX = T[X];
+    // 4. Recap panen & breakdown reject
+    const g = (lab, ph, kk, pk, color) => `<tr><td style="color:${color};font-weight:700;">${lab}</td><td class="r">${mgN(ph)}</td><td class="r">${kk === null ? '–' : mgN(kk)}</td><td class="r">${kk === null || !(ph > 0) ? '–' : mgP(kk / ph * 100)}</td><td class="r">${pk === null ? '–' : mgN(pk, 0)}</td></tr>`;
+    const recap = `<table class="ps-t sm"><thead><tr><th>Grade</th><th class="r">Panen (kg)</th><th class="r">Kirim (kg)</th><th class="r">% Kirim</th><th class="r">Pack</th></tr></thead><tbody>
+      ${g('Hatsuhana', AX.ph, AX.kh, AX.pkH, PS_C.HATSU)}${g('Grade A', AX.pa, AX.ka, AX.pkA, PS_C.A)}${g('Grade B', AX.pb, AX.kb, AX.pkB, PS_C.B)}
+      ${g('Reject Kebun', AX.rk, null, null, '#dc2626')}${g('Reject dikirim (Fresh/Frozen)', 0, AX.rejKirim, null, '#7c3aed')}
+      <tr class="tot"><td>TOTAL</td><td class="r">${mgN(AX.panen)}</td><td class="r">${mgN(AX.kirim)}</td><td class="r">${mgP(AX.rateKirim)}</td><td class="r">${mgN(AX.pack, 0)}</td></tr></tbody></table>`;
+    const donutItems = PS_CAUSES.map(c => ({ name: c[1], color: c[2], v: AX.c[c[0]] })).filter(i => i.v > 0).sort((x, y) => y.v - x.v);
+    const legend = donutItems.map(i => `<div class="ps-lg"><i style="background:${i.color}"></i>${i.name}<b>${mgN(i.v)} kg</b><span>${mgP(AX.rej > 0 ? i.v / AX.rej * 100 : 0, 0)}</span></div>`).join('');
+    const rateBox = (lab, v, cls) => `<div class="ps-rb ${cls}"><small>${lab}</small><b>${v}</b></div>`;
+    S.push([X === 'all' ? 'Recap Panen & Breakdown' : 'Recap & Breakdown · ' + XL, `${recap}<table class="ps-two" style="margin-top:14px;"><tr><td style="width:270px;">${psDonut(donutItems, AX.rej, 240)}</td><td style="padding-top:6px;">${legend}</td><td style="width:230px;">${rateBox('Reject Kebun', mgN(AX.rk) + ' kg', 'g')}${rateBox('Reject Prosesing', mgN(AX.rp) + ' kg', 'r')}${rateBox('Reject Rate', mgP(AX.rateRej, 2), 'o')}</td></tr></table>`]);
+
+  });
 
   // 5. Breakdown reject per bulan (hanya kalau periode melewati >1 bulan)
+  const ghKeys = ['g1', 'g2'];
   const months = [...new Set(Object.keys(T.days).map(d => d.substring(0, 7)))].sort();
   if (months.length >= 2) {
     const mrows = months.map(m => {
@@ -270,9 +283,9 @@ function psBuildSlides(a, b) {
       Object.keys(T.days).filter(d => d.startsWith(m)).forEach(d => { gg.g1 = psSum(gg.g1, T.days[d].g1); gg.g2 = psSum(gg.g2, T.days[d].g2); });
       const mm = Number(m.substring(5, 7));
       const cell = t => { psDerive(t); if (t.panen <= 0) return '<td colspan="2" class="c" style="color:#9ca3af">–</td>'; const top = PS_CAUSES.map(c => ({ n: c[1], v: t.c[c[0]] })).filter(x => x.v > 0).sort((x, y) => y.v - x.v).slice(0, 2); return `<td class="r"><b>${mgN(t.rej)} kg</b><br><small>${mgP(t.rateRej, 1)}</small></td><td>${top.map((x, i) => `${i + 1}. ${x.n} <small>(${mgP(t.rej > 0 ? x.v / t.rej * 100 : 0, 0)})</small>`).join('<br>')}</td>`; };
-      return `<tr><td><b>${MG_BULAN[mm - 1]} ${m.substring(0, 4)}</b></td>${cell(gg.g1)}${cell(gg.g2)}</tr>`;
+      return `<tr><td><b>${MG_BULAN[mm - 1]} ${m.substring(0, 4)}</b></td>${ghKeys.map(k => cell(gg[k])).join('')}</tr>`;
     }).join('');
-    S.push(['Breakdown Reject per Bulan', `<table class="ps-t"><thead><tr><th>Bulan</th><th class="r" colspan="1">GH 1 Reject</th><th>Masalah Utama GH 1</th><th class="r">GH 2 Reject</th><th>Masalah Utama GH 2</th></tr></thead><tbody>${mrows}</tbody></table>${per}`]);
+    S.push(['Breakdown Reject per Bulan', `<table class="ps-t"><thead><tr><th>Bulan</th>${ghKeys.map(k => { const l = k === 'g1' ? 'GH 1' : 'GH 2'; return `<th class="r">${l} Reject</th><th>Masalah Utama ${l}</th>`; }).join('')}</tr></thead><tbody>${mrows}</tbody></table>${per}`]);
   }
 
   // 6. Tren reject per penyebab (GH 1 vs GH 2)
@@ -383,10 +396,13 @@ function psRender() {
   if (!a || !b) return;
   if (a > b) { [a, b] = [b, a]; $ps('ps-from').value = a; $ps('ps-to').value = b; }
   try { localStorage.setItem('ps_from', a); localStorage.setItem('ps_to', b); } catch (e) { /* abaikan */ }
-  PS.KEY = a + '|' + b;
+  const M = psMode();
+  try { localStorage.setItem('ps_gh', M); } catch (e) { /* abaikan */ }
+  PS.KEYB = a + '|' + b;
+  PS.KEY = PS.KEYB + (M === 'split' ? '|split' : '');   // teks edit dipisah per mode (urutan slide berbeda); foto dipakai bersama
   try { PS.EDIT = JSON.parse(localStorage.getItem('pedit:' + PS.KEY) || '{}') || {}; } catch (e) { PS.EDIT = {}; }
   PS.IMG = {};
-  ['doc1', 'doc2', 'doc3'].forEach(k => { try { const v = localStorage.getItem('pimg:' + PS.KEY + ':' + k); if (v) PS.IMG[k] = v; } catch (e) { /* abaikan */ } });
+  ['doc1', 'doc2', 'doc3'].forEach(k => { try { const v = localStorage.getItem('pimg:' + PS.KEYB + ':' + k); if (v) PS.IMG[k] = v; } catch (e) { /* abaikan */ } });
   try { PS.slides = psBuildSlides(a, b); } catch (err) { console.error(err); $ps('ps-deck').innerHTML = '<div class="card" style="text-align:center;color:#b91c1c;">Gagal membuat slide: ' + psEsc(err.message) + '</div>'; return; }
   $ps('ps-deck').innerHTML = PS.slides.map((s, i) => `<div class="ps-item" data-i="${i}"><div class="ps-cap"><span>Slide ${i + 1} · ${psEsc(s[0])}</span><button class="btn btn-sm btn-secondary" onclick="psSavePng(${i})">📷 PNG</button></div><div class="ps-sw">${psSlideHtml(s[0], s[1])}</div></div>`).join('');
   psAutoEdit();
@@ -438,7 +454,7 @@ document.addEventListener('click', e => {
   const dk = $ps('ps-deck'); if (!dk || !dk.contains(e.target)) return;
   if (dk.classList.contains('pres')) { const x = e.clientX / innerWidth; PS.cur = x > .5 ? Math.min(PS.slides.length - 1, PS.cur + 1) : Math.max(0, PS.cur - 1); psShowCur(); return; }
   const s = e.target.closest('.ps-imgslot'); if (!s) return;
-  if (e.target.dataset.rm) { delete PS.IMG[s.dataset.k]; try { localStorage.removeItem('pimg:' + PS.KEY + ':' + s.dataset.k); } catch (x) { /* abaikan */ } psRefreshSlot(s.dataset.k); return; }
+  if (e.target.dataset.rm) { delete PS.IMG[s.dataset.k]; try { localStorage.removeItem('pimg:' + PS.KEYB + ':' + s.dataset.k); } catch (x) { /* abaikan */ } psRefreshSlot(s.dataset.k); return; }
   psPick = s.dataset.k; $ps('ps-file').value = ''; $ps('ps-file').click();
 });
 document.addEventListener('input', e => {
@@ -472,7 +488,7 @@ function psPutImg(k, file) {
     const m = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * m; c.height = im.height * m;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
     PS.IMG[k] = c.toDataURL('image/jpeg', .85);
-    try { localStorage.setItem('pimg:' + PS.KEY + ':' + k, PS.IMG[k]); } catch (err) { psToast('Gambar tampil, tapi penyimpanan perangkat penuh (tidak tersimpan permanen)'); }
+    try { localStorage.setItem('pimg:' + PS.KEYB + ':' + k, PS.IMG[k]); } catch (err) { psToast('Gambar tampil, tapi penyimpanan perangkat penuh (tidak tersimpan permanen)'); }
     psRefreshSlot(k);
   }; im.src = r.result; };
   r.readAsDataURL(file);
@@ -523,7 +539,7 @@ async function psExportPptx() {
       const cv = await psSnap(i, 1.5);
       pres.addSlide().addImage({ data: cv.toDataURL('image/jpeg', .92), x: 0, y: 0, w: 13.333, h: 7.5 });
     }
-    await pres.writeFile({ fileName: 'Prosesing-AWB-' + $ps('ps-from').value + '_sd_' + $ps('ps-to').value + '.pptx' });
+    await pres.writeFile({ fileName: 'Prosesing-AWB-' + (psMode() === 'split' ? 'PerGH-' : '') + $ps('ps-from').value + '_sd_' + $ps('ps-to').value + '.pptx' });
   } catch (e) { psToast('Gagal membuat PPTX: ' + e.message); }
   finally { btn.disabled = false; btn.textContent = old; }
 }
@@ -531,6 +547,7 @@ async function psExportPptx() {
 function initPresentasi() {
   const f = $ps('ps-from'), t = $ps('ps-to');
   if (!f || !t) return;
+  const ghEl = $ps('ps-gh'); if (ghEl) { try { const g = localStorage.getItem('ps_gh'); if (g === 'split' || g === 'all') ghEl.value = g; } catch (e) { /* abaikan */ } }
   if (!f.value) {
     const sf = localStorage.getItem('ps_from'), st = localStorage.getItem('ps_to');
     if (sf && st) { f.value = sf; t.value = st; psRender(); } else psPreset('w-1');
