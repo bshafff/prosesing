@@ -205,7 +205,7 @@ function psBuildSlides(a, b) {
     </tr></table>${per}`]);
 
   // 2. Alur panen sampai Hyoshii
-  const bar = (lab, val, w, color, sub) => `<div class="ps-fl"><div class="ps-fl-l">${lab}</div><div class="ps-fl-b"><svg width="420" height="28" viewBox="0 0 420 28" style="display:block;"><rect x="0" y="0" width="${(420 * Math.min(100, Math.max(2, Number(w) || 0)) / 100).toFixed(1)}" height="28" rx="4" fill="${color}"/></svg></div><div class="ps-fl-v">${val}<small>${sub || ''}</small></div></div>`;
+  const bar = (lab, val, w, color, sub) => `<div class="ps-fl"><div class="ps-fl-l">${lab}</div><div class="ps-fl-b"><svg width="420" height="28" viewBox="0 0 420 28" style="display:block;overflow:visible;"><rect x="0" y="0" width="420" height="28" rx="4" fill="#f3f4f6"/><rect x="0" y="0" width="${(420 * Math.min(100, Math.max(2, Number(w) || 0)) / 100).toFixed(1)}" height="28" rx="4" fill="${color}"/></svg></div><div class="ps-fl-v">${val}<small>${sub || ''}</small></div></div>`;
   const pctOf = v => A.panen > 0 ? v / A.panen * 100 : 0;
   let flow = bar('Panen total', mgN(A.panen) + ' kg', 100, '#4b5a2b', 'grade + reject kebun')
     + bar('Layak jual', mgN(A.layak) + ' kg', pctOf(A.layak), '#16a34a', mgP(pctOf(A.layak)) + ' dari panen · tanpa reject & tamu')
@@ -515,6 +515,8 @@ async function psSnap(i, scale) {
   return html2canvas(el, { scale, backgroundColor: '#ffffff', useCORS: true, logging: false, onclone: doc => {
     doc.querySelectorAll('.ps-sw').forEach(w => { w.style.width = '1280px'; w.style.height = '720px'; w.style.overflow = 'visible'; w.style.boxShadow = 'none'; w.style.borderRadius = '0'; });
     doc.querySelectorAll('.ps-sl').forEach(s => { s.style.transform = 'none'; });
+    // html2canvas salah memotong isi kotak overflow:hidden + radius (bar Alur Panen hilang): matikan klip di salinan export, bar sudah punya sudut sendiri
+    doc.querySelectorAll('.ps-fl-b').forEach(b => { b.style.overflow = 'visible'; b.style.background = 'transparent'; b.style.borderRadius = '0'; });
     doc.querySelectorAll('.ps-imgslot .ps-ph,.ps-imgslot .ps-rm').forEach(p => { p.style.display = 'none'; });
     doc.querySelectorAll('.ps-imgslot:not(.has)').forEach(p => { p.style.border = 'none'; p.style.background = 'transparent'; });
     doc.querySelectorAll('.ps-ed').forEach(p => { p.style.background = 'transparent'; });
