@@ -1635,7 +1635,6 @@ const DR_COLS = [
   { id: 't_ket',       grp: 'tamu',   label: 'Keterangan',  t: 'txt' },
 
   { id: 'sl_layak',    grp: 'susut',  label: 'Layak Jual',      t: 'kg' },
-  { id: 'sl_tamu',     grp: 'susut',  label: 'Tamu/Sampel',     t: 'kg' },
   { id: 'sl_kemas',    grp: 'susut',  label: 'Dikemas',         t: 'kg' },
   { id: 'sl_kg',       grp: 'susut',  label: 'Susut (Kg)',      t: 'kg',  bold: true },
   { id: 'sl_pct',      grp: 'susut',  label: 'Susut (% Layak)', t: 'pct', bold: true },
@@ -1886,14 +1885,12 @@ function drLayakOf(x) {
   return n('p_hatsu') + n('p_gradea') + n('p_gradeb')
     - (n('rp_crack') + n('rp_poli') + n('rp_hpt') + n('rp_bruise') + n('rp_overripe') + n('rp_kuning') + n('rp_frozen') + n('rp_albino'));
 }
-// Susut = layak jual - tamu/sampel - dikemas. Tamu bersifat global, dibagi ke GH sesuai porsi layak jual hari itu.
-function drSusutRow(r, dayLayak, dayTamu) {
+// Susut = layak jual - dikemas. Tamu/sampel TIDAK ikut dihitung: diambil dari buah reject, bukan dari layak jual.
+function drSusutRow(r) {
   const isGlobal = r.gh === 'GLOBAL';
   r.sl_layak = isGlobal ? 0 : drLayakOf(r);
   r.sl_kemas = r.k_hatsu + r.k_a11 + r.k_a15;
-  const dl = dayLayak[r.tgl] || 0, dt = dayTamu[r.tgl] || 0;
-  r.sl_tamu = dl > 0 ? dt * (r.sl_layak / dl) : ((isGlobal || r.gh === 'GH 1+2') ? dt : 0);
-  r.sl_kg = r.sl_layak - r.sl_tamu - r.sl_kemas;
+  r.sl_kg = r.sl_layak - r.sl_kemas;
   r.sl_pct = r.sl_layak > 0 ? r.sl_kg / r.sl_layak * 100 : null;
   return r;
 }
@@ -1904,17 +1901,6 @@ function drBuildRows(dari, sampai, ghMode, cols) {
   const map = new Map();
   const needHy = cols.some(c => c.grp.startsWith('hy'));
   const alokRekap = buildAlokasiGlobal(db);
-
-  // Susut: total layak jual & tamu per hari (semua GH) sebagai dasar pembagian tamu
-  const needSusut = cols.some(c => c.grp === 'susut');
-  const dayLayak = {}, dayTamu = {};
-  if (needSusut) {
-    db.forEach(item => {
-      if (!item.tgl || item.tgl < dari || item.tgl > sampai) return;
-      if (item.gh === 'GLOBAL') dayTamu[item.tgl] = (dayTamu[item.tgl] || 0) + drTamuKg(item);
-      else dayLayak[item.tgl] = (dayLayak[item.tgl] || 0) + drLayakOf(item);
-    });
-  }
 
   // Hyoshii = satu kesatuan per tanggal (tidak per GH): tampil di baris 'GH 1+2'
   if (needHy && ghMode !== 'gh1' && ghMode !== 'gh2') {
@@ -2000,7 +1986,7 @@ function drBuildRows(dari, sampai, ghMode, cols) {
   });
 
   const numCols = cols.filter(c => c.t !== 'pct');
-  return [...map.values()].map(drDerive).map(r => drSusutRow(r, dayLayak, dayTamu))
+  return [...map.values()].map(drDerive).map(drSusutRow)
     .filter(r => numCols.some(c => c.t === 'txt' ? !!r[c.id] : Math.abs(r[c.id] || 0) > 0))
     .sort((a, b) => a.tgl.localeCompare(b.tgl) || String(a.gh).localeCompare(String(b.gh))); // tanggal 1 di atas
 }
@@ -2055,7 +2041,7 @@ function renderDetailReject() {
     infoEl.innerHTML = `Periode: <b>${fmtTgl(dari)}</b> s/d <b>${fmtTgl(sampai)}</b> · ${DR_GH_LABEL[ghMode] || ''} · <b>${cols.length}</b> kolom data`
       + (cols.some(c => c.grp.startsWith('hy')) ? ((ghMode === 'gh1' || ghMode === 'gh2') ? '<br><small>Hyoshii menerima gabungan GH 1 & 2, jadi angka “Terima Hyoshii” di sini <b>dibagi proporsional</b> sesuai porsi kirim GH ini per tanggal (per grade, reject, dan pack). Untuk angka asli pakai mode Gabungan.</small>' : '<br><small>Data Hyoshii satu kesatuan per tanggal (tampil di baris GH 1+2; selisih = diterima − total kirim hari itu). Paling mudah dibaca di mode Gabungan.</small>') : '')
       + (needGlobal ? '<br><small>Reject Fresh/Frozen tercampur GH 1 & 2: dibagi otomatis ke tiap GH (dasar: ' + ({ reject: 'total reject', panen: 'panen', kirim: 'kirim grade' }[alokBasis()]) + '). Tamu tetap di baris 🌐 Global; mode Gabungan menampilkan totalnya.</small>' : '')
-      + (cols.some(c => c.grp === 'susut') ? '<br><small>Susut = layak jual (panen − reject kebun − reject prosesing) − tamu/sampel (mika dikonversi ke kg) − dikemas. Tamu dibagi ke GH sesuai porsi layak jual hari itu; hari tanpa panen tampil di baris Global.</small>' : '');
+      + (cols.some(c => c.grp === 'susut') ? '<br><small>Susut = layak jual (panen − reject kebun − reject prosesing) − dikemas. Tamu/sampel tidak ikut dihitung karena diambil dari buah reject.</small>' : '');
   }
 
   // Header 2 baris: kelompok + kolom
