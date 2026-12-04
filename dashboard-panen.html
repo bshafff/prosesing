@@ -226,7 +226,7 @@
     <div class="card-title">🍓 Reject</div>
     <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.9rem;" id="reject-tabs">
       <button type="button" class="btn btn-sm btn-primary" id="rjtab-komposisi" onclick="setRejectTab('komposisi')">🥧 Komposisi</button>
-      <button type="button" class="btn btn-sm btn-secondary" id="rjtab-tren" onclick="setRejectTab('tren')">📈 Tren %</button>
+      <button type="button" class="btn btn-sm btn-secondary" id="rjtab-tren" onclick="setRejectTab('tren')">📈 Tren</button>
       <button type="button" class="btn btn-sm btn-secondary" id="rjtab-bulanan" onclick="setRejectTab('bulanan')">📝 Analisis per Bulan</button>
     </div>
     <div id="rjpane-komposisi">
@@ -250,6 +250,23 @@
           <option value="GH 1">Hanya GH 1</option>
           <option value="GH 2">Hanya GH 2</option>
         </select>
+      </div>
+    </div>
+
+    <!-- Tampilan angka: persen / kg / keduanya -->
+    <div class="row-3" style="align-items: flex-end; margin-bottom: 1rem;">
+      <div class="input-group" style="margin-bottom:0;">
+        <label>Tampilan Angka</label>
+        <select id="reject-chart-mode" onchange="renderRejectTrendChart()">
+          <option value="both" selected>% + Kg (angka di titik)</option>
+          <option value="pct">Persen (%) saja</option>
+          <option value="kg">Berat (Kg) saja</option>
+        </select>
+      </div>
+      <div class="input-group" style="margin-bottom:0;">
+        <label style="display:flex;align-items:center;gap:0.4rem;font-weight:normal;cursor:pointer;">
+          <input type="checkbox" id="reject-chart-label" checked onchange="renderRejectTrendChart()"> Tampilkan angka di tiap titik
+        </label>
       </div>
     </div>
 

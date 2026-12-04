@@ -1,5 +1,5 @@
 {
-  "version": "1.16.3",
+  "version": "1.16.4",
   "released": "2026-12-02",
-  "notes": "Data Rekap (Dashboard Panen): pilihan mode Reject (Gabungan / Kebun / Prosesing)"
+  "notes": "Tren Reject: angka % dan Kg di tiap titik, pilihan tampilan % / Kg / keduanya"
 }

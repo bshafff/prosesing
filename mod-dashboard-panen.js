@@ -1397,6 +1397,13 @@ function renderRejectTrendChart() {
   let jenisArr = Array.from(document.querySelectorAll('.rej-chk:checked')).map(cb => cb.value);
   if (jenisArr.length === 0) jenisArr = ['all'];
 
+  // Tampilan: 'both' (garis % + angka % & Kg), 'pct' (%), 'kg' (berat)
+  const modeEl = document.getElementById('reject-chart-mode');
+  const lblEl = document.getElementById('reject-chart-label');
+  const vMode = modeEl ? modeEl.value : 'both';
+  const showLbl = lblEl ? lblEl.checked : true;
+  const fmtKg = v => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10) + ' kg';
+
   if (!dari || !sampai) return;
 
   const db = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
@@ -1468,20 +1475,22 @@ function renderRejectTrendChart() {
     });
 
     // 2. Cari nilai max Y-axis untuk grafik spesifik ini
-    let maxPct = 2; // Minimal 2% agar grafik tidak terlalu melebar ke atas jika datanya kecil
+    const isKg = vMode === 'kg';
+    let maxPct = isKg ? 5 : 2; // Minimal 2% (atau 5 kg) agar grafik tidak terlalu melebar ke atas jika datanya kecil
     datasets.forEach(ds => {
       dates.forEach(d => {
         const dt = ds.data[d];
         dt.pct = dt.panen > 0 ? (dt.rej / dt.panen) * 100 : 0;
-        if (dt.pct > maxPct) maxPct = dt.pct;
+        dt.val = isKg ? dt.rej : dt.pct;
+        if (dt.val > maxPct) maxPct = dt.val;
       });
     });
-    maxPct = Math.ceil(maxPct * 1.2);
+    maxPct = Math.ceil(maxPct * 1.25);
 
     // 3. Setup Dimensi SVG
     const W = Math.max(400, dates.length * 40);
-    const H = 240; // Sedikit lebih pendek karena ada beberapa grafik
-    const padL = 45, padR = 15, padT = 15, padB = 40;
+    const H = showLbl ? 270 : 240; // Sedikit lebih pendek karena ada beberapa grafik
+    const padL = 50, padR = 20, padT = 30, padB = 48;
     const chartW = W - padL - padR;
     const chartH = H - padT - padB;
     const stepX = chartW / Math.max(1, dates.length - 1);
@@ -1496,7 +1505,7 @@ function renderRejectTrendChart() {
       const val = (maxPct / 4) * i;
       const y = getY(val);
       svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-dasharray="${i === 0 ? '0' : '3'}"/>`;
-      svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="9" fill="#64748b">${val.toFixed(1)}%</text>`;
+      svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="9" fill="#64748b">${isKg ? (maxPct < 10 ? val.toFixed(1) : Math.round(val)) + ' kg' : val.toFixed(1) + '%'}</text>`;
     }
 
     // X-Axis
@@ -1505,20 +1514,20 @@ function renderRejectTrendChart() {
       if (dates.length > 8 && i % Math.ceil(dates.length / 8) !== 0 && i !== dates.length - 1) return;
       const x = getX(i);
       const [y, m, day] = d.split('-');
-      svg += `<text x="${x}" y="${H - padB + 15}" text-anchor="middle" font-size="9" fill="#64748b">${day}/${m}</text>`;
+      svg += `<text x="${x}" y="${padT + chartH + (showLbl ? 32 : 15)}" text-anchor="middle" font-size="9" fill="#64748b">${day}/${m}</text>`;
     });
 
     // Gambar Garis
-    datasets.forEach(ds => {
+    datasets.forEach((ds, dsIdx) => {
       let pathD = '';
       let points = [];
       dates.forEach((d, i) => {
-        const val = ds.data[d].pct;
+        const val = ds.data[d].val;
         const x = getX(i);
         const y = getY(val);
         if (i === 0) pathD = `M ${x} ${y}`;
         else pathD += ` L ${x} ${y}`;
-        points.push({ x, y, val, date: d });
+        points.push({ x, y, val, pct: ds.data[d].pct, kg: ds.data[d].rej, date: d });
       });
 
       if (dates.length > 1) {
@@ -1526,12 +1535,22 @@ function renderRejectTrendChart() {
       }
 
       points.forEach(p => {
+        const tip = `${ds.label} • ${p.date}\n${p.pct.toFixed(2)}%  •  ${fmtKg(p.kg)}`;
         svg += `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#ffffff" stroke="${ds.color}" stroke-width="2">
-          <title>${ds.label} • ${p.date}\n${p.val.toFixed(2)}%</title>
+          <title>${tip}</title>
         </circle>`;
         svg += `<circle cx="${p.x}" cy="${p.y}" r="8" fill="transparent">
-          <title>${ds.label} • ${p.date}\n${p.val.toFixed(2)}%</title>
+          <title>${tip}</title>
         </circle>`;
+        // Angka di titik: GH pertama di atas titik, GH kedua di bawah titik
+        if (showLbl) {
+          const lines = vMode === 'kg' ? [fmtKg(p.kg)] : vMode === 'pct' ? [p.pct.toFixed(1) + '%'] : [p.pct.toFixed(1) + '%', fmtKg(p.kg)];
+          const above = dsIdx === 0 || datasets.length === 1;
+          const base = above ? p.y - 7 - (lines.length - 1) * 9 : p.y + 14;
+          lines.forEach((ln, li) => {
+            svg += `<text x="${p.x}" y="${base + li * 9}" text-anchor="middle" font-size="8" font-weight="700" fill="${ds.color}" stroke="#ffffff" stroke-width="2.5" paint-order="stroke">${ln}</text>`;
+          });
+        }
       });
     });
 
