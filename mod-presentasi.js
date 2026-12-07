@@ -91,13 +91,26 @@ function psBuckets(T, start, end) {
     if (has) b.days.add(d);
     map.set(key, b);
   });
-  const out = [...map.values()].sort((a, b) => a.key.localeCompare(b.key)).map(b => {
+  const raw = [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+  // Minggu terakhir yang isinya cuma 1 tanggal (mis. periode berakhir di hari Senin) digabung ke minggu sebelumnya
+  if (!daily && raw.length >= 2) {
+    const last = raw[raw.length - 1];
+    const lastEnd = end < mgAdd(last.key, 6) ? end : mgAdd(last.key, 6);
+    if (mgDaysBetween(last.key, lastEnd) === 1) {
+      const prev = raw[raw.length - 2];
+      prev.g1 = psSum(prev.g1, last.g1); prev.g2 = psSum(prev.g2, last.g2);
+      last.days.forEach(d => prev.days.add(d));
+      prev.endD = lastEnd; prev.extra = 1;
+      raw.pop();
+    }
+  }
+  const out = raw.map(b => {
     b.all = psDerive(psSum(b.g1, b.g2)); psDerive(b.g1); psDerive(b.g2);
     if (daily) {
       b.l1 = mgShort(b.key); b.l2 = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][psDow(b.key)]; b.l3 = '';
     } else {
-      const sat = mgAdd(b.key, 5); const wk = Math.ceil(mgParse(b.key).getDate() / 7);
-      b.l1 = 'Minggu ' + wk; b.l2 = mgParse(b.key).getDate() + '–' + mgParse(sat).getDate() + ' ' + MG_BULAN[mgParse(sat).getMonth()]; b.l3 = b.days.size + '/6 hari';
+      const sat = b.endD || mgAdd(b.key, 5); const wk = Math.ceil(mgParse(b.key).getDate() / 7);
+      b.l1 = 'Minggu ' + wk; b.l2 = mgParse(b.key).getDate() + '–' + mgParse(sat).getDate() + ' ' + MG_BULAN[mgParse(sat).getMonth()]; b.l3 = b.days.size + '/' + (6 + (b.extra || 0)) + ' hari';
     }
     return b;
   });
