@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=ui2">
+  <link rel="stylesheet" href="./style.css?v=ui3">
 </head>
 <body>
 
@@ -45,26 +45,32 @@
   <div class="w-foot">v<span id="welcome-version">?</span> · Diinstall sebagai app dari browser</div>
 </div>
 
-<!-- ========== HEADER ========== -->
+<!-- ========== HEADER (1 baris) ========== -->
 <header class="app-header" id="app-header" style="display:none;">
-  <div class="hd-main">
-    <img class="brand-logo" src="./logo-awb.png" alt="Agri Wangi Berry">
-    <div class="hd-title">
-      <h1>Processing AWB</h1>
-      <p>PT. Agri Wangi Berry · Ciwidey</p>
-    </div>
-  </div>
-  <div class="hd-status">
-    <div id="sync-status" class="auth-status"></div>
-    <div class="app-version" id="app-version-label"></div>
-  </div>
-  <div class="header-actions">
-    <button id="updateBtn" class="btn btn-update" onclick="manualUpdate()" title="Periksa update">🔄 Update</button>
-    <button id="pushBtn" class="btn btn-sync" style="display:none" onclick="syncQueue(true)">⬆ Kirim</button>
-    <button id="pullBtn" class="btn btn-sync" style="display:none" onclick="pullFromSheet()">⬇ Muat</button>
-    <button id="authBtn" class="btn btn-primary" onclick="handleAuthClick()">☁️ Connect Sheets</button>
-  </div>
+  <img class="brand-logo" src="./logo-awb.png" alt="Agri Wangi Berry">
+  <h1>Processing AWB</h1>
+  <div id="sync-status" class="auth-status" role="status" aria-label="Status sinkronisasi"></div>
+  <button id="menuBtn" class="icon-btn" onclick="openSettings()" aria-label="Pengaturan">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+  </button>
 </header>
+
+<!-- ========== PENGATURAN (bottom sheet) ========== -->
+<div id="settings-sheet" class="sheet" aria-hidden="true">
+  <div class="sheet-backdrop" onclick="closeSettings()"></div>
+  <div class="sheet-panel" role="dialog" aria-label="Pengaturan">
+    <div class="sheet-grab"></div>
+    <h2 class="sheet-title">Pengaturan</h2>
+    <p class="sheet-status" id="sheet-sync-text">-</p>
+    <div class="sheet-actions">
+      <button id="pushBtn" class="btn btn-secondary" style="display:none" onclick="syncQueue(true)">Kirim data ke Sheet</button>
+      <button id="pullBtn" class="btn btn-secondary" style="display:none" onclick="pullFromSheet()">Muat data dari Sheet</button>
+      <button id="updateBtn" class="btn btn-update" onclick="manualUpdate()" title="Periksa update">Periksa update</button>
+      <button id="authBtn" class="btn btn-primary" onclick="handleAuthClick()">Connect Sheets</button>
+    </div>
+    <div class="sheet-foot app-version" id="app-version-label"></div>
+  </div>
+</div>
 
 <!-- ========== APP ========== -->
 <div class="container" id="app-container" style="display:none;"></div>

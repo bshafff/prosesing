@@ -1,12 +1,12 @@
 <div id="hyoshii" class="view">
   <div class="view-toolbar">
     <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
-    <span class="view-title">🏭 Diterima Hyoshii</span>
-    <button class="btn btn-sm" onclick="openImportModal('hyoshii')" style="margin-left:auto;flex:none;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;">📥 Import</button>
+    <span class="view-title">Diterima Hyoshii</span>
+    <button class="btn btn-sm btn-secondary" onclick="openImportModal('hyoshii')" style="margin-left:auto;flex:none;">Import</button>
   </div>
 
   <div class="card">
-    <div class="card-title">📅 Input Data Diterima Hyoshii <span id="hy-status" class="pn-status empty"></span></div>
+    <div class="card-title">Input Data Diterima Hyoshii <span id="hy-status" class="pn-status empty"></span></div>
     <div class="input-group">
       <label>Tanggal Kirim</label>
       <input type="date" id="hy-tgl" onchange="hyOnKeyChange()">
@@ -44,14 +44,14 @@
 
     <div id="hy-compare" style="margin-bottom:0.75rem;"></div>
 
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="hySimpan()">💾 Simpan</button>
-      <button class="btn btn-danger" id="hy-btn-del" style="display:none;" onclick="hyHapusForm()">🗑️ Hapus</button>
+    <div class="btn-group save-bar">
+      <button class="btn btn-primary" onclick="hySimpan()">Simpan</button>
+      <button class="btn btn-danger" id="hy-btn-del" style="display:none;" onclick="hyHapusForm()">Hapus</button>
     </div>
   </div>
 
   <div class="card" style="margin-top:1rem;">
-    <div class="card-title">📜 History Diterima Hyoshii</div>
+    <div class="card-title">History Diterima Hyoshii</div>
     <div class="input-group" style="max-width:220px;">
       <label>Bulan</label>
       <input type="month" id="hy-hist-bulan" onchange="renderHyoshii()">

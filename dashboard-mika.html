@@ -1,12 +1,12 @@
 <div id="dash-mika" class="view">
   <div class="view-toolbar">
     <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
-    <span class="view-title">🍓 Dashboard Mika</span>
-    <button class="btn btn-sm" onclick="openModule('dashboard')" style="margin-left:auto;flex:none;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;">📊 Dashboard Panen</button>
+    <span class="view-title">Dashboard Mika</span>
+    <button class="btn btn-sm btn-secondary" onclick="openModule('dashboard')" style="margin-left:auto;flex:none;">Dashboard Panen</button>
   </div>
 
   <div class="card">
-    <div class="card-title">📅 Filter Periode</div>
+    <div class="card-title">Filter Periode</div>
     <div class="input-group">
       <label>Mode Filter</label>
       <select id="mika-filter-mode" onchange="onMikaFilterModeChange()">
@@ -20,7 +20,7 @@
         <label>Bulan</label>
         <input type="month" id="mika-bulan" onchange="renderMikaDashboard()">
       </div>
-      <button class="btn btn-secondary" onclick="setMikaBulanIni()">📌 Bulan Ini</button>
+      <button class="btn btn-secondary" onclick="setMikaBulanIni()">Bulan Ini</button>
     </div>
     <div id="mika-filter-range-month" class="row-2" style="display:none; align-items:flex-end;">
       <div class="input-group" style="margin-bottom:0;">
@@ -46,13 +46,13 @@
   </div>
 
   <div class="card">
-    <div class="card-title" id="mika-latest-title">📋 Stok Kemasan Terakhir</div>
+    <div class="card-title" id="mika-latest-title">Stok Kemasan Terakhir</div>
     <div class="stats" id="mika-latest-cards" style="margin-bottom:0.5rem;"></div>
     <div id="mika-warning"></div>
   </div>
 
   <div class="card">
-    <div class="card-title">❌ Reject Mika Periode Ini</div>
+    <div class="card-title">Reject Mika Periode Ini</div>
     <div class="stats" id="mika-reject-cards" style="margin-bottom:0;"></div>
     <div class="info-box" style="margin-top:1rem;margin-bottom:0;">
       Data dari <b>Stok Kemasan</b> (field "Reject Mika") — dihitung dalam satuan <b>PCS</b>.
@@ -60,7 +60,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">🎁 Tamu &amp; Sampel Periode Ini</div>
+    <div class="card-title">Tamu &amp; Sampel Periode Ini</div>
     <div class="stats" id="mika-tamu-cards" style="margin-bottom:0;"></div>
     <div class="info-box" style="margin-top:1rem;margin-bottom:0;">
       <b>PCS per grade</b> diambil dari form <b>Panen</b>. Kalau kosong, otomatis ambil dari <b>Stok Kemasan</b>.
@@ -69,17 +69,17 @@
   </div>
 
   <div class="card">
-    <div class="card-title">📊 Ringkasan Pergerakan Kemasan Periode Ini</div>
+    <div class="card-title">Ringkasan Pergerakan Kemasan Periode Ini</div>
     <div class="stats" id="mika-kpi-cards" style="margin-bottom:0;"></div>
   </div>
 
   <div class="card" id="mika-masuk-card">
-    <div class="card-title">📥 Detail Kemasan Masuk</div>
+    <div class="card-title">Detail Kemasan Masuk</div>
     <div class="info-box" style="margin-bottom:0.75rem;">
       Data kemasan yang masuk per tanggal (dus/lembar/ball). Ikut <b>Filter Periode</b> di atas.
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-      <button type="button" class="btn btn-success btn-sm" onclick="downloadMikaMasukCSV()">📥 Download CSV</button>
+      <button type="button" class="btn btn-success btn-sm" onclick="downloadMikaMasukCSV()">Download CSV</button>
     </div>
     <div class="table-container">
       <table>
@@ -103,12 +103,12 @@
   </div>
 
   <div class="card" id="mika-reject-detail-card">
-    <div class="card-title">❌ Detail Reject</div>
+    <div class="card-title">Detail Reject</div>
     <div class="info-box" style="margin-bottom:0.75rem;">
       Data reject mika per tanggal dalam satuan <b>Pcs</b>. Ikut <b>Filter Periode</b> di atas.
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-      <button type="button" class="btn btn-success btn-sm" onclick="downloadMikaRejectCSV()">📥 Download CSV</button>
+      <button type="button" class="btn btn-success btn-sm" onclick="downloadMikaRejectCSV()">Download CSV</button>
     </div>
     <div class="table-container">
       <table>
@@ -129,7 +129,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">📅 Stok Harian (posisi akhir hari)</div>
+    <div class="card-title">Stok Harian (posisi akhir hari)</div>
     <div class="recap-wrap">
       <table class="recap-table" style="min-width:1150px;">
         <thead>
@@ -167,7 +167,7 @@
   </div>
 
   <div class="card" style="margin-top:1.5rem;">
-    <div class="card-title">📅 Rekap Bulanan (Stock Opname)</div>
+    <div class="card-title">Rekap Bulanan (Stock Opname)</div>
     <div class="info-box" style="margin-bottom:0.75rem;">
       Semua data di bawah mengikuti <b>Filter Periode</b> di atas.
     </div>
@@ -177,16 +177,16 @@
         <input readonly id="mika-monthly-periode-label" value="-">
       </div>
       <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-        <button class="btn btn-secondary" onclick="exportMikaCSV()" style="flex:1;">📥 Export CSV</button>
-        <button class="btn btn-success" onclick="exportMikaExcel()" style="flex:1;">📥 Export Excel (Warna)</button>
+        <button class="btn btn-secondary" onclick="exportMikaCSV()" style="flex:1;">Export CSV</button>
+        <button class="btn btn-success" onclick="exportMikaExcel()" style="flex:1;">Export Excel (Warna)</button>
       </div>
     </div>
   </div>
 
   <div class="card" id="mika-monthly-usage-card">
-    <div class="card-title">📊 Rekap Penggunaan Bulanan (Stock Opname)</div>
+    <div class="card-title">Rekap Penggunaan Bulanan (Stock Opname)</div>
     <div style="margin-bottom:0.75rem;">
-      <button type="button" class="btn btn-primary btn-sm" onclick="downloadMikaMonthlyImage()">📸 Screenshot</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="downloadMikaMonthlyImage()">Screenshot</button>
     </div>
     <div class="recap-wrap">
       <table class="recap-table" style="min-width: 1400px;">
@@ -226,12 +226,12 @@
   </div>
 
   <div class="card">
-    <div class="card-title">📊 Rekap Selisih Per Grade</div>
+    <div class="card-title">Rekap Selisih Per Grade</div>
     <div class="row-3" id="mika-monthly-cards"></div>
   </div>
 
   <div class="card">
-    <div class="card-title">📋 Detail Rincian Selisih Bulanan</div>
+    <div class="card-title">Detail Rincian Selisih Bulanan</div>
     <div class="table-container">
       <table>
         <thead>

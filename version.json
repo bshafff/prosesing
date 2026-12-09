@@ -1,5 +1,5 @@
 {
-  "version": "1.18.0",
+  "version": "1.19.0",
   "released": "2026-12-09",
-  "notes": "Tampilan baru: app bar bersih, menu beranda berkelompok, bottom navigation, form & tabel lebih nyaman dipakai"
+  "notes": "Desain ulang: header 1 baris + menu Pengaturan, dashboard KPI duluan dengan chip filter, tabel jadi kartu di HP, tombol Simpan menempel, sub-tab kapsul"
 }

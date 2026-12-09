@@ -1,19 +1,19 @@
 <div id="dash-estimasi" class="view">
   <div class="view-toolbar">
     <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
-    <span class="view-title">🎯 Estimasi vs Aktual</span>
-    <button class="btn btn-sm" onclick="estToggleImport()" style="margin-left:auto;flex:none;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;">📋 Tempel Estimasi</button>
+    <span class="view-title">Estimasi vs Aktual</span>
+    <button class="btn btn-sm btn-secondary" onclick="estToggleImport()" style="margin-left:auto;flex:none;">Tempel Estimasi</button>
   </div>
 
   <!-- ===== TEMPEL ESTIMASI DARI SHEET ===== -->
   <div class="card" id="est-import-card" style="display:none;">
-    <div class="card-title">📋 Tempel Estimasi dari Sheet</div>
+    <div class="card-title">Tempel Estimasi dari Sheet</div>
     <small style="color:#666;display:block;margin-bottom:0.75rem;line-height:1.5;">
       Di Sheet estimasi, blok baris data (dari <b>Tanggal</b> sampai <b>Estimated Pack Grade B</b>, tanpa judul &amp; baris total), salin (Ctrl+C), lalu tempel di bawah.
       Kolom GH/Valve boleh ikut atau tidak. Tanggal yang sama akan diperbarui.
     </small>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:0.75rem;">
-      <button class="btn btn-secondary" onclick="document.getElementById('est-img').click()">📷 Baca dari Screenshot</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('est-img').click()">Baca dari Screenshot</button>
       <input type="file" id="est-img" accept="image/*" style="display:none;" onchange="estOnPickImage(this)">
       <small id="est-ocr-status" style="color:#555;"></small>
     </div>
@@ -28,18 +28,18 @@
           <option value="dmy">Hari/Bulan/Tahun (5/1/2026 = 5 Januari)</option>
         </select>
       </div>
-      <button class="btn btn-secondary" onclick="estParsePaste()">🔍 Cek Hasil</button>
+      <button class="btn btn-secondary" onclick="estParsePaste()">Cek Hasil</button>
     </div>
     <div id="est-preview" style="margin-top:1rem;"></div>
     <div class="btn-group" id="est-save-wrap" style="display:none;">
-      <button class="btn btn-primary" onclick="estSavePaste()">💾 Simpan Estimasi</button>
+      <button class="btn btn-primary" onclick="estSavePaste()">Simpan Estimasi</button>
     </div>
     <small style="color:#9ca3af;display:block;margin-top:0.5rem;">Estimasi tersimpan di HP/browser ini saja (tidak ikut sinkron ke Google Sheet).</small>
   </div>
 
   <!-- ===== FILTER ===== -->
   <div class="card">
-    <div class="card-title">📅 Periode</div>
+    <div class="card-title">Periode</div>
     <div class="row-2">
       <div class="input-group"><label>Dari</label><input type="date" id="est-dari" onchange="renderEstimasi()"></div>
       <div class="input-group"><label>Sampai</label><input type="date" id="est-sampai" onchange="renderEstimasi()"></div>
@@ -65,7 +65,7 @@
 
   <!-- ===== CHART ===== -->
   <div class="card">
-    <div class="card-title">📈 Grafik Estimasi vs Aktual</div>
+    <div class="card-title">Grafik Estimasi vs Aktual</div>
     <div class="input-group" style="max-width:260px;">
       <label>Tampilkan</label>
       <select id="est-chart-metric" onchange="renderEstimasi()">
@@ -82,7 +82,7 @@
 
   <!-- ===== TABEL PER TANGGAL ===== -->
   <div class="card">
-    <div class="card-title">📋 Per Tanggal</div>
+    <div class="card-title">Per Tanggal</div>
     <div class="table-container">
       <table>
         <thead>
@@ -109,7 +109,7 @@
       Estimasi hanya untuk Hatsuhana, Grade A, dan Grade B. Aktual panen = panen grade (tanpa reject kebun). Aktual pack = jumlah mika terkirim. Kg/Pack = berat kirim ÷ pack (aktual), panen ÷ pack (estimasi).
     </small>
     <div class="btn-group" style="margin-top:1rem;">
-      <button class="btn btn-danger btn-sm" onclick="estClearRange()">🗑️ Hapus Estimasi Periode Ini</button>
+      <button class="btn btn-danger btn-sm" onclick="estClearRange()">Hapus Estimasi Periode Ini</button>
     </div>
   </div>
 </div>

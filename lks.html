@@ -1,16 +1,16 @@
 <div id="lks" class="view">
   <div class="view-toolbar">
     <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
-    <span class="view-title">📝 Form Kerja Harian (LKS)</span>
-    <button class="btn btn-sm" onclick="openImportModal('lks')" style="margin-left:auto;flex:none;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;">📥 Import</button>
+    <span class="view-title">Form Kerja Harian (LKS)</span>
+    <button class="btn btn-sm btn-secondary" onclick="openImportModal('lks')" style="margin-left:auto;flex:none;">Import</button>
   </div>
   <div class="card">
-    <div class="card-title">📅 Tanggal Kerja</div>
+    <div class="card-title">Tanggal Kerja</div>
     <input type="date" id="lks-tanggal">
   </div>
 
   <div class="card">
-    <div class="card-title">👤 Data Pekerja</div>
+    <div class="card-title">Data Pekerja</div>
     <div class="row-2">
       <div class="input-group">
         <label class="required">Nama Pekerja</label>
@@ -29,7 +29,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">🏭 Kegiatan Harian</div>
+    <div class="card-title">Kegiatan Harian</div>
     <div id="lks-activity-list">
       <div class="activity-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.875rem; margin-bottom: 0.625rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.625rem;">
@@ -87,7 +87,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">📦 Material Digunakan</div>
+    <div class="card-title">Material Digunakan</div>
     <div id="lks-material-list">
       <div class="material-card" style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.875rem; margin-bottom: 0.625rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.625rem;">
@@ -116,17 +116,17 @@
   </div>
 
   <div class="card">
-    <div class="card-title">💬 Keterangan</div>
+    <div class="card-title">Keterangan</div>
     <textarea id="lks-keterangan" placeholder="Keterangan tambahan atau catatan khusus" style="width: 100%; padding: 0.875rem; border: 1.5px solid #d1d5db; border-radius: 8px; resize: vertical; min-height: 80px;"></textarea>
   </div>
 
-  <div class="btn-group">
-    <button class="btn btn-primary" onclick="simpanDataLks()">💾 Simpan LKS</button>
-    <button class="btn btn-secondary" onclick="resetFormLks()">🔄 Reset Form</button>
+  <div class="btn-group save-bar">
+    <button class="btn btn-primary" onclick="simpanDataLks()">Simpan LKS</button>
+    <button class="btn btn-secondary" onclick="resetFormLks()">Reset Form</button>
   </div>
 
   <div class="card" style="margin-top: 1.5rem;">
-    <div class="card-title">📋 Data LKS Tersimpan</div>
+    <div class="card-title">Data LKS Tersimpan</div>
     <div class="table-container">
       <table>
         <thead>

@@ -1,19 +1,19 @@
 <div id="panen" class="view">
   <div class="view-toolbar">
     <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
-    <span class="view-title">🌾 Rekap Panen & Sortir</span>
-    <button class="btn btn-sm" onclick="openImportModal('panen')" style="margin-left:auto;flex:none;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;">📥 Import</button>
+    <span class="view-title">Rekap Panen & Sortir</span>
+    <button class="btn btn-sm btn-secondary" onclick="openImportModal('panen')" style="margin-left:auto;flex:none;">Import</button>
   </div>
 
   <div class="sub-tabs" id="panen-top-tabs">
-    <button class="sub-tab active" onclick="showPanenTop('input', this)">📝 Input Hari Ini</button>
-    <button class="sub-tab" onclick="showPanenTop('history', this)">📜 History Data</button>
+    <button class="sub-tab active" onclick="showPanenTop('input', this)">Input Hari Ini</button>
+    <button class="sub-tab" onclick="showPanenTop('history', this)">History Data</button>
   </div>
 
   <div id="pn-top-input" class="pn-top active">
   
   <div class="card">
-    <div class="card-title">📅 Tanggal Panen</div>
+    <div class="card-title">Tanggal Panen</div>
     <div class="input-group">
       <label>Tanggal</label>
       <input type="date" id="panen-tgl" onchange="loadPanenForDate()">
@@ -39,8 +39,6 @@
     #panen { max-width: 100%; overflow-x: hidden; }
     #panen .card, #panen .input-group { min-width: 0; }
     #panen .input-group input, #panen .input-group select { width: 100%; min-width: 0; box-sizing: border-box; }
-    #panen .sub-tabs { flex-wrap: wrap; overflow-x: visible; }
-    #panen .sub-tab { white-space: normal; padding: 0.4rem 0.8rem; font-size: 0.8rem; }
     #panen .pn-two .input-group input { padding: 0.5rem 0.55rem; }
     #panen .pn-two .pn-sum b { font-size: 1rem; }
     .pn-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; align-items: start; }
@@ -50,7 +48,7 @@
     #panen .pn-cols .pn-sum b { font-size: 1rem; }
     #pn-panel-tamu .card { max-width: 760px; }
     @media (max-width: 760px) { .pn-two, .pn-cols { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 640px) { #panen .row-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #panen .sub-tab { padding: 0.4rem 0.6rem; font-size: 0.75rem; } #panen .input-group input, #panen .input-group select { padding: 0.5rem 0.5rem; font-size: 0.9rem; } }
+    @media (max-width: 640px) { #panen .row-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #panen .input-group input, #panen .input-group select { padding: 0.5rem 0.5rem; font-size: 0.9rem; } }
     .pn-top { display: none; }
     .pn-top.active { display: block; }
     .pn-panel { display: none; }
@@ -71,17 +69,17 @@
   </style>
 
   <div class="sub-tabs" id="panen-tabs">
-    <button class="sub-tab active" onclick="showPanenTab('panen', this)">🌾 Panen &amp; Reject Kebun <span class="pn-status empty" id="pn-status-panen"></span></button>
-    <button class="sub-tab" onclick="showPanenTab('proc', this)">🏭 Reject &amp; Pengiriman <span class="pn-status empty" id="pn-status-proc"></span></button>
-    <button class="sub-tab" onclick="showPanenTab('tamu', this)">🎁 Tamu / Sampel <span class="pn-status empty" id="pn-status-tamu"></span></button>
-    <button class="sub-tab" onclick="showPanenTab('stok', this)">📦 Stok Reject <span class="pn-status empty" id="pn-status-stok"></span></button>
+    <button class="sub-tab active" onclick="showPanenTab('panen', this)">Panen &amp; Reject Kebun <span class="pn-status empty" id="pn-status-panen"></span></button>
+    <button class="sub-tab" onclick="showPanenTab('proc', this)">Reject &amp; Pengiriman <span class="pn-status empty" id="pn-status-proc"></span></button>
+    <button class="sub-tab" onclick="showPanenTab('tamu', this)">Tamu / Sampel <span class="pn-status empty" id="pn-status-tamu"></span></button>
+    <button class="sub-tab" onclick="showPanenTab('stok', this)">Stok Reject <span class="pn-status empty" id="pn-status-stok"></span></button>
   </div>
 
   <!-- ================= TAB 1: PANEN & REJECT KEBUN ================= -->
   <div id="pn-panel-panen" class="pn-panel active">
     <div class="pn-two">
     <div class="card">
-      <div class="card-title">🌾 1. Panen (Kg)</div>
+      <div class="card-title">1. Panen (Kg)</div>
       <div class="sub-title" style="color:#1e40af;">GH 1</div>
       <div class="row-3">
         <div class="input-group"><label>Hatsuhana</label><input type="number" step="0.01" id="p-hatsu-gh1" placeholder="0.00" oninput="hitungAllPanen()"></div>
@@ -104,7 +102,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">🍃 2. Reject Kebun (Kg)</div>
+      <div class="card-title">2. Reject Kebun (Kg)</div>
       <div class="sub-title" style="color:#1e40af;">GH 1</div>
       <div class="row-3">
         <div class="input-group"><label>Cracking</label><input type="number" step="0.01" id="rk-crack-gh1" placeholder="0.00" oninput="hitungAllPanen()"></div>
@@ -128,8 +126,8 @@
 
     </div>
 
-    <div class="btn-group">
-      <button class="btn btn-primary" onclick="simpanTabPanen()">💾 Simpan Panen &amp; Reject Kebun</button>
+    <div class="btn-group save-bar">
+      <button class="btn btn-primary" onclick="simpanTabPanen()">Simpan Panen &amp; Reject Kebun</button>
     </div>
   </div>
 
@@ -138,7 +136,7 @@
     <div class="pn-cols">
     <div class="pn-col">
     <div class="card">
-      <div class="card-title">🏭 3. Reject Processing (Kg)</div>
+      <div class="card-title">3. Reject Processing (Kg)</div>
       <div class="sub-title" style="color:#1e40af;">GH 1</div>
       <div class="row-6">
         <div class="input-group"><label>Cracking</label><input type="number" step="0.01" id="rp-crack-gh1" placeholder="0.00" oninput="hitungAllPanen()"></div>
@@ -186,7 +184,7 @@
     </div>
     <div class="pn-col">
     <div class="card">
-      <div class="card-title">📦 4. Berat Pengiriman (Kg)</div>
+      <div class="card-title">4. Berat Pengiriman (Kg)</div>
       <div class="sub-title" style="color:#1e40af;">GH 1</div>
       <div class="row-3">
         <div class="input-group"><label>Hatsuhana</label><input type="number" step="0.01" id="k-hatsu-gh1" placeholder="0.00" oninput="hitungAllPanen()"></div>
@@ -209,7 +207,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">🍓 5. Jumlah Pengiriman (Mika / Pcs)</div>
+      <div class="card-title">5. Jumlah Pengiriman (Mika / Pcs)</div>
       <div class="sub-title" style="color:#1e40af;">GH 1</div>
       <div class="row-3">
         <div class="input-group"><label>Hatsuhana</label><input type="number" id="m-hatsu-gh1" placeholder="0" oninput="hitungAllPanen()"></div>
@@ -232,7 +230,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">❄️ 6. Reject Dikirim (Global Pabrik)</div>
+      <div class="card-title">❄6. Reject Dikirim (Global Pabrik)</div>
       <div class="row-2">
         <div class="input-group"><label>Reject Frozen Dikirim (Kg) · dari Freezer</label><input type="number" step="0.01" id="k-frozen" placeholder="0.00" oninput="hitungAllPanen()"></div>
         <div class="input-group"><label>Reject Fresh Dikirim (Kg) · dari Chiller</label><input type="number" step="0.01" id="k-rfresh" placeholder="0.00" oninput="hitungAllPanen()"></div>
@@ -249,15 +247,15 @@
     </div>
     </div>
 
-    <div class="btn-group">
-      <button class="btn btn-primary" onclick="simpanTabProcessing()">💾 Simpan Reject &amp; Pengiriman</button>
+    <div class="btn-group save-bar">
+      <button class="btn btn-primary" onclick="simpanTabProcessing()">Simpan Reject &amp; Pengiriman</button>
     </div>
   </div>
 
   <!-- ================= TAB 3: TAMU / SAMPEL ================= -->
   <div id="pn-panel-tamu" class="pn-panel">
     <div class="card">
-      <div class="card-title">🎁 7. Untuk Tamu &amp; Sampel (Global Pabrik)</div>
+      <div class="card-title">7. Untuk Tamu &amp; Sampel (Global Pabrik)</div>
       <div class="row-4">
         <div class="input-group"><label>Curah (Kg)</label><input type="number" step="0.01" id="t-curah" placeholder="0.00"></div>
         <div class="input-group"><label>Mika Hatsuhana</label><input type="number" id="t-hatsu" placeholder="0"></div>
@@ -270,15 +268,15 @@
       </div>
     </div>
 
-    <div class="btn-group">
-      <button class="btn btn-primary" onclick="simpanTabTamu()">💾 Simpan Tamu / Sampel</button>
+    <div class="btn-group save-bar">
+      <button class="btn btn-primary" onclick="simpanTabTamu()">Simpan Tamu / Sampel</button>
     </div>
   </div>
 
   <!-- ================= TAB 4: STOK REJECT ================= -->
   <div id="pn-panel-stok" class="pn-panel">
     <div class="card">
-      <div class="card-title">📦 8. Stok Reject (Global Pabrik)</div>
+      <div class="card-title">8. Stok Reject (Global Pabrik)</div>
       <div class="pn-note" style="margin-top:0;margin-bottom:0.75rem;">Isi stok reject yang benar-benar ada saat dihitung (akhir hari atau akhir minggu). Reject <b>HPT otomatis dihitung dibuang</b>, tidak perlu diisi. Kosongkan kalau hari ini tidak dihitung; isi 0 kalau memang kosong.</div>
       <div class="row-3">
         <div class="input-group"><label>Stok Chiller (Kg) · reject fresh</label><input type="number" step="0.01" id="s-chiller" placeholder="kosong = tidak dihitung" oninput="pnStokInfo()"></div>
@@ -288,22 +286,22 @@
       <div id="pn-stok-info" class="pn-note" style="margin-top:0.75rem;"></div>
     </div>
 
-    <div class="btn-group">
-      <button class="btn btn-primary" onclick="simpanTabStok()">💾 Simpan Stok Reject</button>
+    <div class="btn-group save-bar">
+      <button class="btn btn-primary" onclick="simpanTabStok()">Simpan Stok Reject</button>
     </div>
   </div>
 
   <div class="btn-group">
-    <button class="btn btn-success" onclick="openWAModal()">📋 Format WA</button>
-    <button class="btn btn-info" onclick="openGraphicModal()" style="background:#0284c7;color:white;">📊 Format Grafik</button>
-    <button class="btn btn-secondary" onclick="resetFormPanen()">🔄 Reset Tab Ini</button>
+    <button class="btn btn-success" onclick="openWAModal()">Format WA</button>
+    <button class="btn btn-info btn-secondary" onclick="openGraphicModal()">Format Grafik</button>
+    <button class="btn btn-secondary" onclick="resetFormPanen()">Reset Tab Ini</button>
   </div>
 
   </div>
 
   <div id="pn-top-history" class="pn-top">
   <div class="card">
-    <div class="card-title">📋 Data Panen Tersimpan</div>
+    <div class="card-title">Data Panen Tersimpan</div>
     <div class="input-group" style="max-width:220px;">
       <label>Filter Greenhouse</label>
       <select id="panen-hist-gh" onchange="panenResetPage()">
@@ -343,13 +341,13 @@
 <!-- MODAL WA -->
 <div id="modal-wa" class="modal">
   <div class="modal-content" style="max-width: 620px;">
-    <div class="modal-header">📋 Format WA</div>
+    <div class="modal-header">Format WA</div>
     <div class="modal-body">
       <textarea id="wa-text-preview" style="width:100%; min-height:420px; padding:0.875rem; border:1.5px solid #d1d5db; border-radius:8px; font-family:'Courier New',monospace; font-size:0.85rem; line-height:1.5; resize:vertical; background:#fafafa;"></textarea>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeWAModal()">Tutup</button>
-      <button class="btn btn-primary" onclick="copyWAText()">📋 Copy ke Clipboard</button>
+      <button class="btn btn-primary" onclick="copyWAText()">Copy ke Clipboard</button>
     </div>
   </div>
 </div>
@@ -357,13 +355,13 @@
 <!-- MODAL GRAFIK -->
 <div id="modal-grafik" class="modal">
   <div class="modal-content" style="max-width: 800px;">
-    <div class="modal-header">📊 Format Grafik</div>
+    <div class="modal-header">Format Grafik</div>
     <div class="modal-body" style="text-align:center; background:#f8fafc; padding:1rem; border-radius:8px;">
       <img id="grafik-preview-img" style="max-width:100%; border-radius:8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeGraphicModal()">Tutup</button>
-      <button class="btn btn-primary" onclick="downloadGraphic()">📥 Simpan Gambar</button>
+      <button class="btn btn-primary" onclick="downloadGraphic()">Simpan Gambar</button>
     </div>
   </div>
 </div>

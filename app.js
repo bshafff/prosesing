@@ -158,3 +158,116 @@ async function initApp() {
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
+
+
+// ========== UI v2: pengaturan, tabel kartu, chip, sub-tab ==========
+function openSettings() {
+  const s = document.getElementById('settings-sheet');
+  if (s) { s.classList.add('show'); s.setAttribute('aria-hidden', 'false'); }
+}
+function closeSettings() {
+  const s = document.getElementById('settings-sheet');
+  if (s) { s.classList.remove('show'); s.setAttribute('aria-hidden', 'true'); }
+}
+function toggleDashFilter(btn) {
+  const p = document.getElementById('dash-settings');
+  if (!p) return;
+  const open = p.classList.toggle('open');
+  document.querySelectorAll('#dash-chips .chip').forEach(c => c.classList.remove('active'));
+  if (open && btn) btn.classList.add('active');
+}
+
+// core.js mengisi teks status & tombol update; di sini hanya disalin/diberi tanda
+function initUiV2() {
+  const st = document.getElementById('sync-status');
+  const mirror = () => {
+    const t = document.getElementById('sheet-sync-text');
+    const txt = (st && st.textContent.trim()) || '-';
+    if (t) t.textContent = txt;
+    if (st) st.title = txt;
+  };
+  if (st) new MutationObserver(mirror).observe(st, { childList: true, characterData: true, subtree: true });
+  mirror();
+
+  const ub = document.getElementById('updateBtn'), mb = document.getElementById('menuBtn');
+  if (ub && mb) new MutationObserver(() => mb.classList.toggle('has-update', ub.classList.contains('available')))
+    .observe(ub, { attributes: true, attributeFilter: ['class'] });
+
+  const app = document.getElementById('app-container');
+  if (app) {
+    let tm;
+    new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(labelAllTables, 80); })
+      .observe(app, { childList: true, subtree: true });
+  }
+  labelAllTables();
+
+  // hasil hitung negatif -> merah
+  setInterval(() => {
+    if (document.hidden) return;
+    document.querySelectorAll('.view.active input[readonly]').forEach(i => {
+      const v = parseFloat(String(i.value).replace(',', '.'));
+      i.classList.toggle('is-neg', !isNaN(v) && v < 0);
+    });
+  }, 600);
+}
+
+// Isi data-label tiap sel dari header tabel (mendukung colspan/rowspan) untuk tampilan kartu di HP
+function labelTable(t) {
+  const rows = t.tHead ? [...t.tHead.rows] : [];
+  if (!rows.length) return;
+  const lab = [], occ = [];
+  rows.forEach((r, ri) => {
+    let c = 0; occ[ri] = occ[ri] || [];
+    [...r.cells].forEach(th => {
+      while (occ[ri][c]) c++;
+      const cs = th.colSpan || 1, rs = th.rowSpan || 1, txt = th.textContent.trim();
+      for (let i = 0; i < cs; i++) {
+        lab[c + i] = lab[c + i] || [];
+        if (txt && !lab[c + i].includes(txt)) lab[c + i].push(txt);
+        for (let j = 0; j < rs; j++) { occ[ri + j] = occ[ri + j] || []; occ[ri + j][c + i] = 1; }
+      }
+      c += cs;
+    });
+  });
+  const names = lab.map(x => (x || []).join(' · '));
+  [...t.tBodies, t.tFoot].filter(Boolean).forEach(sec => [...sec.rows].forEach(tr => {
+    let c = 0;
+    [...tr.cells].forEach(td => {
+      const cs = td.colSpan || 1;
+      if (cs > 1 && tr.cells.length === 1) td.removeAttribute('data-label');
+      else td.setAttribute('data-label', names[c] || '');
+      c += cs;
+    });
+  }));
+}
+const EMO_TEST = /[\u{1F300}-\u{1FAFF}\u2699\u2601\u270F\u23F3\u2B06\u2B07\u2B50\u2705\u274C\u2764\uFE0F\u200D]/u;
+const EMO_ALL = /[\u{1F300}-\u{1FAFF}\u2699\u2601\u270F\u23F3\u2B06\u2B07\u2B50\u2705\u274C\u2764\uFE0F\u200D]+[ \t]?/gu;
+// Hapus emoji dari teks yang dirender JS (judul, label, tombol); teks yang hanya berisi emoji dibiarkan
+function stripEmoji(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  while (w.nextNode()) {
+    const n = w.currentNode, p = n.parentElement;
+    if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest('#mgmt-report-wrap,#ps-deck,.ps-sl')) continue;
+    if (EMO_TEST.test(n.nodeValue) && n.nodeValue.replace(EMO_ALL, '').trim()) hits.push(n);
+  }
+  hits.forEach(n => { n.nodeValue = n.nodeValue.replace(EMO_ALL, ''); });
+}
+function labelAllTables() {
+  const app = document.getElementById('app-container');
+  if (app) try { stripEmoji(app); } catch (e) {}
+  document.querySelectorAll('table.recap-table').forEach(t => { try { labelTable(t); } catch (e) {} });
+}
+
+document.addEventListener('DOMContentLoaded', initUiV2);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+document.addEventListener('click', e => {
+  const chip = e.target.closest('#dash-chips .chip[data-preset]');
+  if (chip) {
+    document.querySelectorAll('#dash-chips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const p = document.getElementById('dash-settings'); if (p) p.classList.remove('open');
+  }
+  const tab = e.target.closest('.sub-tab');
+  if (tab && tab.scrollIntoView) tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+});
