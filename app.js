@@ -50,13 +50,46 @@ if (window.location.search.includes('v=')) {
   window.history.replaceState(null, '', window.location.pathname + window.location.hash);
 }
 
+// ========== UI: sapaan beranda & bottom nav ==========
+function setHomeGreeting() {
+  const now = new Date();
+  const h = now.getHours();
+  const sapa = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+  const g = document.getElementById('home-greet');
+  const d = document.getElementById('home-date');
+  if (g) g.textContent = sapa + '!';
+  if (d) d.textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+const NAV_MAP = { 'dash-mika': 'dashboard', 'dash-estimasi': 'dashboard' };
+function syncBottomNav(viewId) {
+  const key = NAV_MAP[viewId] || viewId;
+  const items = document.querySelectorAll('#bottom-nav .bn-item');
+  let hit = false;
+  items.forEach(b => { if (b.dataset.nav === key) hit = true; });
+  items.forEach(b => b.classList.toggle('active', b.dataset.nav === (hit ? key : 'home')));
+}
+(function wrapOpenModule() {
+  const orig = window.openModule;
+  if (typeof orig !== 'function') return;
+  window.openModule = function (id) {
+    const r = orig.apply(this, arguments);
+    try { syncBottomNav(id); document.body.dataset.view = id; } catch (e) {}
+    return r;
+  };
+})();
+
 async function initApp() {
   console.log('[BOOT] AWB Init');
 
   // 1. Load semua views dulu (WAJIB jalan pertama)
   await loadAllViews();
 
-   // 2. Set default tanggal
+   setHomeGreeting();
+  syncBottomNav('home');
+  document.body.dataset.view = 'home';
+
+  // 2. Set default tanggal
   const today = new Date().toISOString().split('T')[0];
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('lks-tanggal', today);

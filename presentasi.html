@@ -1,6 +1,6 @@
 <div id="presentasi" class="view">
   <div class="view-toolbar">
-    <button class="btn btn-sm btn-home" onclick="goHome()">← Menu</button>
+    <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
     <span class="view-title">🎞️ Presentasi Prosesing</span>
   </div>
 
@@ -26,7 +26,7 @@
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="psStart()">▶ Presentasi</button>
-      <button class="btn btn-primary" id="ps-btn-pptx" onclick="psExportPptx()" style="background:#2d5016;">📥 Unduh PPTX</button>
+      <button class="btn btn-primary" id="ps-btn-pptx" onclick="psExportPptx()" style="background:var(--leaf);">📥 Unduh PPTX</button>
       <button class="btn btn-secondary" onclick="psRender()">🔄 Muat ulang data</button>
       <button class="btn btn-secondary" onclick="psResetEdits()">↺ Kembalikan teks asli</button>
     </div>

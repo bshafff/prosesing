@@ -2,8 +2,8 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#2d5016">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Processing AWB - Dashboard Panen & Kemasan">
 
   <link rel="manifest" href="./manifest.json">
@@ -11,175 +11,10 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
 
   <title>Processing - AWB</title>
-  <link rel="stylesheet" href="./style.css">
-  <style>
-    /* ===== Tombol Update di header ===== */
-    .btn-update {
-      background: rgba(255,255,255,0.2);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.35);
-      font-size: 0.95rem;
-      padding: 0.6rem 0.9rem;
-      min-width: auto;
-    }
-    .btn-update.available {
-      background: #facc15 !important;
-      color: #422006 !important;
-      border-color: #eab308 !important;
-      font-weight: 800 !important;
-      animation: pulseUpdate 1.5s infinite;
-    }
-    @keyframes pulseUpdate {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
-      50% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0); }
-    }
-    .app-version {
-      font-size: 0.65rem;
-      opacity: 0.7;
-      margin-top: 0.25rem;
-      color: #fff;
-    }
-
-    /* ===== Welcome Screen ===== */
-    #welcome-screen {
-      display: none;
-      min-height: 100vh;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      padding: 2rem 1.5rem;
-      background: #f5f7f4;
-      text-align: center;
-    }
-    #welcome-screen.show {
-      display: flex;
-    }
-    #welcome-screen .w-logo {
-      height: 80px;
-      width: auto;
-      margin-bottom: 1rem;
-    }
-    #welcome-screen .w-title {
-      font-size: 1.75rem;
-      font-weight: 800;
-      color: #2d5016;
-      margin: 0 0 0.25rem;
-      letter-spacing: -0.5px;
-    }
-    #welcome-screen .w-subtitle {
-      font-size: 0.95rem;
-      color: #666;
-      margin: 0 0 2rem;
-    }
-    #welcome-screen .w-card {
-      background: white;
-      border-radius: 16px;
-      padding: 2rem 1.5rem;
-      max-width: 420px;
-      width: 100%;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-      border: 1px solid #e5e7eb;
-    }
-    #welcome-screen .w-card h2 {
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: #2d5016;
-      margin: 0 0 0.75rem;
-    }
-    #welcome-screen .w-desc {
-      font-size: 0.9rem;
-      color: #666;
-      line-height: 1.55;
-      margin-bottom: 1.75rem;
-    }
-    #welcome-screen .w-btn {
-      width: 100%;
-      padding: 1rem 1.25rem;
-      background: linear-gradient(135deg, #2d5016 0%, #5a8f3a 100%);
-      color: white;
-      border: none;
-      border-radius: 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: transform 0.15s, box-shadow 0.15s;
-      box-shadow: 0 4px 12px rgba(45,80,22,0.2);
-    }
-    #welcome-screen .w-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(45,80,22,0.3);
-    }
-    #welcome-screen .w-btn:active {
-      transform: scale(0.98);
-    }
-    #welcome-screen .w-btn:disabled {
-      background: #999;
-      cursor: wait;
-      transform: none;
-      box-shadow: none;
-    }
-
-    /* ===== Jargon Box ===== */
-    #welcome-screen .w-jargon {
-      margin-top: 1.75rem;
-      padding: 1.5rem 1.25rem;
-      position: relative;
-      background: linear-gradient(135deg, #fef9ec 0%, #f5f7f4 100%);
-      border: 2px solid #b8893b;
-      border-radius: 12px;
-      text-align: center;
-    }
-    #welcome-screen .w-jargon::before,
-    #welcome-screen .w-jargon::after {
-      content: '"';
-      position: absolute;
-      font-family: Georgia, serif;
-      font-size: 3rem;
-      color: #b8893b;
-      line-height: 1;
-      opacity: 0.4;
-    }
-    #welcome-screen .w-jargon::before {
-      top: 0.5rem;
-      left: 0.75rem;
-    }
-    #welcome-screen .w-jargon::after {
-      content: '"';
-      bottom: -0.5rem;
-      right: 0.75rem;
-    }
-    #welcome-screen .w-jargon-label {
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: #b8893b;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 0.5rem;
-    }
-    #welcome-screen .w-jargon-text {
-      font-family: Georgia, 'Times New Roman', serif;
-      font-style: italic;
-      font-size: 1rem;
-      font-weight: 600;
-      color: #2d5016;
-      line-height: 1.5;
-      letter-spacing: 0.3px;
-    }
-    #welcome-screen .w-jargon-text span {
-      display: block;
-      margin-top: 0.35rem;
-      font-size: 1.15rem;
-      color: #8f1d21;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-    }
-
-    #welcome-screen .w-foot {
-      margin-top: 1.5rem;
-      font-size: 0.75rem;
-      color: #999;
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=ui2">
 </head>
 <body>
 
@@ -190,16 +25,16 @@
   <p class="w-subtitle">PT. Agri Wangi Berry · Ciwidey</p>
 
   <div class="w-card">
-    <h2>👋 Selamat Datang</h2>
+    <h2>Selamat datang</h2>
     <p class="w-desc">
-      Aplikasi untuk mencatat <b>panen harian</b>, <b>stok kemasan</b>, dan <b>laporan processing</b>.
-      Data otomatis tersimpan di perangkat & tersinkron ke Google Sheet.
+      Catat <b>panen harian</b>, <b>stok kemasan</b>, dan lihat <b>laporan processing</b>.
+      Data tersimpan di perangkat dan otomatis tersinkron ke Google Sheet.
     </p>
 
-    <button id="welcome-btn" class="w-btn" onclick="welcomeConnect()">🔗 Sambung &amp; Mulai</button>
+    <button id="welcome-btn" class="w-btn" onclick="welcomeConnect()">Sambung &amp; mulai</button>
 
     <div class="w-jargon">
-      <div class="w-jargon-label">Our Philosophy</div>
+      <div class="w-jargon-label">Filosofi kami</div>
       <div class="w-jargon-text">
         Agri Wangi Berry
         <span>Together, Grows and Goals</span>
@@ -212,14 +47,20 @@
 
 <!-- ========== HEADER ========== -->
 <header class="app-header" id="app-header" style="display:none;">
-  <img class="brand-logo" src="./logo-awb.png" alt="Agri Wangi Berry">
-  <h1>Processing AWB</h1>
-  <p>PT. Agri Wangi Berry · Ciwidey</p>
-  <div id="sync-status" class="auth-status"></div>
-  <div class="app-version" id="app-version-label"></div>
+  <div class="hd-main">
+    <img class="brand-logo" src="./logo-awb.png" alt="Agri Wangi Berry">
+    <div class="hd-title">
+      <h1>Processing AWB</h1>
+      <p>PT. Agri Wangi Berry · Ciwidey</p>
+    </div>
+  </div>
+  <div class="hd-status">
+    <div id="sync-status" class="auth-status"></div>
+    <div class="app-version" id="app-version-label"></div>
+  </div>
   <div class="header-actions">
     <button id="updateBtn" class="btn btn-update" onclick="manualUpdate()" title="Periksa update">🔄 Update</button>
-    <button id="pushBtn" class="btn btn-sync" style="display:none" onclick="syncQueue(true)">⬆ Sync</button>
+    <button id="pushBtn" class="btn btn-sync" style="display:none" onclick="syncQueue(true)">⬆ Kirim</button>
     <button id="pullBtn" class="btn btn-sync" style="display:none" onclick="pullFromSheet()">⬇ Muat</button>
     <button id="authBtn" class="btn btn-primary" onclick="handleAuthClick()">☁️ Connect Sheets</button>
   </div>
@@ -275,6 +116,15 @@
     </div>
   </div>
 </div>
+
+<!-- ========== BOTTOM NAV ========== -->
+<nav class="bottom-nav" id="bottom-nav" aria-label="Navigasi utama">
+  <button class="bn-item" data-nav="home" onclick="goHome()"><span class="bn-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></svg></span>Menu</button>
+  <button class="bn-item" data-nav="lks" onclick="openModule('lks')"><span class="bn-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>Kerja</button>
+  <button class="bn-item" data-nav="panen" onclick="openModule('panen')"><span class="bn-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c-4.5-2-7-5.5-7-9.5C5 8 8 6 12 8c4-2 7 0 7 3.5 0 4-2.5 7.5-7 9.5z"/><path d="M12 8c0-2 .8-3.5 2.5-4.5"/></svg></span>Panen</button>
+  <button class="bn-item" data-nav="kemasan" onclick="openModule('kemasan')"><span class="bn-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>Kemasan</button>
+  <button class="bn-item" data-nav="dashboard" onclick="openModule('dashboard')"><span class="bn-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Dashboard</button>
+</nav>
 
 <div id="toast" class="toast"></div>
 

@@ -103,18 +103,22 @@ function showWelcomeScreen() {
   const ws = document.getElementById('welcome-screen');
   const hd = document.getElementById('app-header');
   const app = document.getElementById('app-container');
+  const nav = document.getElementById('bottom-nav');
   if (ws) ws.classList.add('show');
   if (hd) hd.style.display = 'none';
   if (app) app.style.display = 'none';
+  if (nav) nav.classList.remove('show');
 }
 
 function showAppScreen() {
   const ws = document.getElementById('welcome-screen');
   const hd = document.getElementById('app-header');
   const app = document.getElementById('app-container');
+  const nav = document.getElementById('bottom-nav');
   if (ws) ws.classList.remove('show');
   if (hd) hd.style.display = '';
   if (app) app.style.display = '';
+  if (nav) nav.classList.add('show');
 }
 
 async function welcomeConnect() {

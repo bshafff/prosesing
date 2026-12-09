@@ -1,11 +1,11 @@
 <div id="dashboard" class="view">
   <div class="view-toolbar">
-    <button class="btn btn-sm btn-home" onclick="goHome()">← Menu</button>
+    <button class="btn btn-sm btn-home" onclick="goHome()" aria-label="Kembali ke menu">←<span class="bk-txt"> Menu</span></button>
     <span class="view-title">📊 Dashboard Panen</span>
     <button class="btn btn-sm" onclick="openModule('dash-mika')" style="margin-left:auto;flex:none;background:#faf5ff;color:#7e22ce;border:1px solid #e9d5ff;">🍓 Dashboard Mika</button>
   </div>
 
-  <div class="card" id="mgmt-card" style="margin-bottom:1rem;border-left:4px solid #2d5016;" data-collapse="mgmt" data-open="1">
+  <div class="card" id="mgmt-card" style="margin-bottom:1rem;border-left:4px solid var(--leaf);" data-collapse="mgmt" data-open="1">
     <div class="card-title">📑 Laporan Manajemen</div>
     <div class="row-3" style="align-items:flex-end;margin-bottom:0.75rem;">
       <div class="input-group" style="margin-bottom:0;">
@@ -39,13 +39,13 @@
       </div>
     </div>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
-      <button class="btn btn-sm btn-primary" id="mgmt-btn-img" onclick="mgSaveImage()" style="background:#2d5016;">📸 Simpan / Kirim Gambar (WA)</button>
+      <button class="btn btn-sm btn-primary" id="mgmt-btn-img" onclick="mgSaveImage()" style="background:var(--leaf);">📸 Simpan / Kirim Gambar (WA)</button>
       <button class="btn btn-sm btn-secondary" onclick="mgFullscreen()">🖥️ Layar Penuh (presentasi)</button>
     </div>
     <div id="mgmt-report-wrap"><div id="mgmt-report"></div></div>
   </div>
 
-  <div class="card" style="border-left: 4px solid #2d5016; margin-bottom: 1rem;" data-collapse="laporan" data-open="1">
+  <div class="card" style="border-left: 4px solid var(--leaf); margin-bottom: 1rem;" data-collapse="laporan" data-open="1">
     <div class="card-title">🖼️ Cetak Laporan (Harian / Mingguan / Bulanan)</div>
     
     <div class="row-3" style="align-items: flex-end;">
@@ -87,7 +87,7 @@
     </div>
 
     <div style="margin-top: 1rem;">
-      <button class="btn btn-primary" onclick="generateLaporanGabungan()" style="background:#2d5016; width:100%;">📸 Buat Gambar Laporan</button>
+      <button class="btn btn-primary" onclick="generateLaporanGabungan()" style="background:var(--leaf); width:100%;">📸 Buat Gambar Laporan</button>
     </div>
   </div>
 
