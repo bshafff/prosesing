@@ -17,6 +17,15 @@
       <button class="btn btn-secondary" id="bk-btn-drive" onclick="bkDriveBackup()">Salin Google Sheet ke Drive</button>
     </div>
     <small style="color:#666;display:block;margin-top:0.5rem;">Tombol Drive membuat salinan seluruh Google Sheet di folder “Backup AWB Processing” (butuh Code.gs terbaru). Aplikasi juga otomatis menyimpan snapshot di perangkat ini tiap hari dan sebelum data ditimpa/dihapus.</small>
+    <details id="bk-drive-help" style="display:none;margin-top:12px;">
+      <summary style="cursor:pointer;font-weight:700;">Cara mengaktifkan izin Google Drive (cukup sekali)</summary>
+      <ol style="margin:8px 0 0 18px;line-height:1.6;">
+        <li>Buka proyek Apps Script, lalu pastikan <b>Code.gs</b> sudah versi terbaru (v1.6).</li>
+        <li>Di menu fungsi (atas editor) pilih <b>otorisasiDrive</b>, klik <b>Run</b>, lalu <b>Review permissions</b>, pilih akun, <b>Advanced</b>, <b>Go to … (unsafe)</b>, dan <b>Allow</b>.</li>
+        <li>Klik <b>Deploy</b>, lalu <b>Manage deployments</b>, ikon pensil, <b>Version: New version</b>, lalu <b>Deploy</b>. Link /exec tetap sama.</li>
+        <li>Kembali ke aplikasi dan tekan <b>Salin Google Sheet ke Drive</b> lagi.</li>
+      </ol>
+    </details>
   </div>
 
   <div class="card" style="margin-top:1rem;">

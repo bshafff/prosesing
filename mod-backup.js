@@ -178,7 +178,14 @@ async function bkDriveBackup() {
     try { localStorage.setItem('awb_last_drive_backup', String(Date.now())); } catch (e) { /* abaikan */ }
     showToast('✅ Salinan Sheet tersimpan di Google Drive: ' + (res.name || ''));
   } catch (err) {
-    showToast('Backup Drive gagal: ' + (err.message || err) + ' (pastikan Code.gs v1.6 sudah di-deploy)', 'error');
+    const msg = String(err && err.message ? err.message : err);
+    if (/izin|permission|DriveApp|authoriz/i.test(msg)) {
+      const help = document.getElementById('bk-drive-help');
+      if (help) { help.open = true; help.style.display = ''; help.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      showToast('Izin Google Drive belum aktif di Apps Script. Ikuti langkah di bawah tombol.', 'error');
+    } else {
+      showToast('Backup Drive gagal: ' + msg.slice(0, 110) + (msg.length > 110 ? '…' : ''), 'error');
+    }
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = label; }
     renderBackup();
