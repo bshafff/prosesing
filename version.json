@@ -1,5 +1,5 @@
 {
-  "version": "1.19.1",
+  "version": "1.19.2",
   "released": "2026-12-09",
   "notes": "Desain ulang: header 1 baris + menu Pengaturan, dashboard KPI duluan dengan chip filter, tabel jadi kartu di HP, tombol Simpan menempel, sub-tab kapsul"
 }
