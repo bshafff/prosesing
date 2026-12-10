@@ -718,7 +718,7 @@ function renderWeeklyPanen() {
     document.getElementById('minggu-period-info').innerHTML =
       `<b>${ghLabelOf(weekGh())}</b> · Menampilkan minggu <b>(Senin–Sabtu)</b> yang beririsan dengan <b>${formatBulanIndo(ym)}</b> — ` +
       weeks.map(w => `Minggu ${w.idx}: <b>${weekLabel(w)}</b>`).join(' &nbsp;·&nbsp; ') +
-      (weeklyDataMode() === 'both' ? '<div style="margin-top:.5rem;font-size:.8rem;"><b style="color:#2d5016;">Hijau = panen</b> &nbsp;·&nbsp; <b style="color:#2563eb;">Biru = kirim</b> &nbsp;·&nbsp; pil % = rate kirim (hijau ≥90%, oranye ≥75%, merah &lt;75%). Reject tanpa rate: reject kirim sudah termasuk reject packing.</div>' : '');
+      (weeklyDataMode() === 'both' ? '<div style="margin-top:.5rem;font-size:.8rem;"><b>Cara baca:</b> <b>Panen</b> = hasil panen (Kg) · <b>Kirim</b> = yang dikirim ke Hyoshii (Kg) · <b>Terkirim</b> = Kirim ÷ Panen (<span style="color:#15803d;font-weight:700;">hijau ≥90%</span>, <span style="color:#c2410c;font-weight:700;">oranye ≥75%</span>, <span style="color:#b91c1c;font-weight:700;">merah &lt;75%</span>). Kolom Reject tidak ada %, karena reject kirim sudah termasuk reject packing.</div>' : '');
   } else {
     document.getElementById('minggu-period-info').textContent = 'Tidak ada minggu untuk bulan ini.';
   }
@@ -771,9 +771,9 @@ function renderWeeklyPanen() {
   const cellHtml = (pv, kv, dP, nP, dK, nK, totalRef, refLabel, noRate) => {
     if (mode === 'panen') return `<div class="wk-val">${pv.toFixed(2)}</div>${pctHtml(pv, totalRef.p, refLabel)}${deltaHtml(dP, nP)}`;
     if (mode === 'kirim') return `<div class="wk-val">${kv.toFixed(2)}</div>${pctHtml(kv, totalRef.k, refLabel)}${deltaHtml(dK, nK)}`;
-    return `<div class="wk-val" style="color:#2d5016;">${pv.toFixed(2)}</div>` +
-      `<div class="wk-val" style="color:#2563eb;">${kv.toFixed(2)}</div>` +
-      (noRate ? '' : `<div style="margin-top:3px;">${ratePill(pv, kv)}</div>`);
+    return `<div class="wk-line"><span class="wk-lbl">Panen</span><span class="wk-val" style="color:#2d5016;">${pv.toFixed(2)}</span></div>` +
+      `<div class="wk-line"><span class="wk-lbl">Kirim</span><span class="wk-val" style="color:#2563eb;">${kv.toFixed(2)}</span></div>` +
+      (noRate ? '' : `<div class="wk-line" style="margin-top:2px;"><span class="wk-lbl">Terkirim</span>${ratePill(pv, kv)}</div>`);
   };
   tbody.innerHTML = list.map(w => `
     <tr>
@@ -804,7 +804,9 @@ function renderWeeklyPanen() {
     const pk = totalShown[key], kk = totalShown['k_' + key];
     if (mode === 'panen') return pk.toFixed(2);
     if (mode === 'kirim') return kk.toFixed(2);
-    return `${pk.toFixed(2)}<br><span style="color:#bfdbfe;font-size:.8rem;">${kk.toFixed(2)}${(pk > 0 && key !== 'reject') ? ' · ' + (kk / pk * 100).toFixed(1) + '%' : ''}</span>`;
+    const ln = (l, v) => `<div class="wk-line"><span style="font-size:.64rem;font-weight:700;color:#d9ead0;">${l}</span><span>${v}</span></div>`;
+    return ln('Panen', pk.toFixed(2)) + ln('Kirim', `<span style="color:#bfdbfe;">${kk.toFixed(2)}</span>`) +
+      ((pk > 0 && key !== 'reject') ? ln('Terkirim', (kk / pk * 100).toFixed(1) + '%') : '');
   };
   const fcell = key => `<td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${fv(key)}</td>`;
   footEl.innerHTML = `<tr>
@@ -906,7 +908,7 @@ async function downloadWeeklyImage() {
     chartLayout.forEach(it => c.drawImage(it.o.img, it.x, topH + it.y, it.w, it.h));
     const ly = topH + chartBlockH - legendH / 2;
     if (d.mode === 'both') {
-      txt('Batang warna = Panen · abu = Terkirim · % di bawah minggu = rate kirim (hijau ≥90%, oranye ≥75%, merah <75%) · Tabel: hijau = panen, biru = kirim', 16, ly, { s: 11, c: '#64748b' });
+      txt('Batang warna = Panen · abu = Terkirim · % di bawah minggu = rate kirim (hijau ≥90%, oranye ≥75%, merah <75%) · Tabel: Panen, Kirim (Kg) dan % Terkirim = Kirim ÷ Panen', 16, ly, { s: 11, c: '#64748b' });
     } else {
       let lx = 16;
       WEEK_GRADES.forEach(g => {
@@ -940,11 +942,15 @@ async function downloadWeeklyImage() {
       const mid = cx + col.w / 2;
       if (cell.kg2 !== undefined) {
         const dark = bg === '#2d5016';
-        txt(cell.kg, mid, y + 16, { b: 1, s: 14, c: dark ? '#ffffff' : '#2d5016', a: 'center' });
-        txt(cell.kg2, mid, y + 34, { b: 1, s: 14, c: dark ? '#bfdbfe' : '#2563eb', a: 'center' });
+        const lx = cx + 14, rx = cx + col.w - 14, lc = dark ? '#d9ead0' : '#64748b';
+        txt('Panen', lx, y + 16, { s: 10.5, c: lc });
+        txt(cell.kg, rx, y + 16, { b: 1, s: 14, c: dark ? '#ffffff' : '#2d5016', a: 'right' });
+        txt('Kirim', lx, y + 34, { s: 10.5, c: lc });
+        txt(cell.kg2, rx, y + 34, { b: 1, s: 14, c: dark ? '#bfdbfe' : '#2563eb', a: 'right' });
         if (cell.pct) {
           const rc = cell.rate === null ? sub : (cell.rate >= 90 ? '#15803d' : cell.rate >= 75 ? '#c2410c' : '#b91c1c');
-          txt(cell.pct, mid, y + 51, { b: 1, s: 10.5, c: dark ? '#d9ead0' : rc, a: 'center' });
+          txt('Terkirim', lx, y + 51, { s: 10.5, c: lc });
+          txt(cell.pct.replace('rate ', ''), rx, y + 51, { b: 1, s: 12, c: dark ? '#ffffff' : rc, a: 'right' });
         }
         cx += col.w; return;
       }
