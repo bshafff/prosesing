@@ -630,7 +630,7 @@ function getWeekRanges(ym) {
 function weekLabel(w) {
   const sm = BULAN_SINGKAT[w.sm - 1];
   const em = BULAN_SINGKAT[w.em - 1];
-  if (w.sm === w.em && w.sy === w.ey) return `${w.sd}–${w.ed} ${sm} ${w.sy}`;
+  if (w.sm === w.em && w.sy === w.ey) return w.sd === w.ed ? `${w.sd} ${sm} ${w.sy}` : `${w.sd}–${w.ed} ${sm} ${w.sy}`;
   if (w.sy === w.ey) return `${w.sd} ${sm} – ${w.ed} ${em} ${w.sy}`;
   return `${w.sd} ${sm} ${w.sy} – ${w.ed} ${em} ${w.ey}`;
 }
@@ -639,7 +639,7 @@ function makeWeekPeriod(w, tag) {
   const mS = BULAN_SINGKAT;
   w.tag = tag;
   w.periodeText = weekLabel(w);
-  w.short = (w.sm === w.em) ? `${w.sd}–${w.ed} ${mS[w.sm - 1]}` : `${w.sd} ${mS[w.sm - 1]}–${w.ed} ${mS[w.em - 1]}`;
+  w.short = (w.sm === w.em) ? (w.sd === w.ed ? `${w.sd} ${mS[w.sm - 1]}` : `${w.sd}–${w.ed} ${mS[w.sm - 1]}`) : `${w.sd} ${mS[w.sm - 1]}–${w.ed} ${mS[w.em - 1]}`;
   w.axisTag = tag.indexOf('Minggu ') === 0 ? 'M' + w.idx : `${w.sd} ${mS[w.sm - 1]}`;
   return w;
 }
@@ -698,9 +698,10 @@ function monthRangesFor(from, to) {
 
 function weekRangesForSpan(from, to) {
   const seen = new Map();
+  const clip = weeklyBatas() === 'bulan';
   let cur = from, guard = 0;
   while (cur <= to && guard++ < 60) {
-    getWeekRanges(cur).forEach(w => { if (!seen.has(w.startStr)) seen.set(w.startStr, w); });
+    (clip ? clippedWeeksForMonth(cur) : getWeekRanges(cur)).forEach(w => { if (!seen.has(w.startStr)) seen.set(w.startStr, w); });
     cur = ymAdd(cur, 1);
   }
   const list = [...seen.values()].sort((a, b) => a.startStr < b.startStr ? -1 : 1);
@@ -708,10 +709,42 @@ function weekRangesForSpan(from, to) {
   return list;
 }
 
+function weeklyBatas() { const el = document.getElementById('minggu-batas'); return el ? el.value : 'bulan'; }
+
+// Minggu dipotong per bulan: tiap tanggal 1..akhir bulan masuk tepat satu periode (Senin–Minggu, potong di tgl 1 & akhir bulan)
+function clippedWeeksForMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const blocks = [];
+  let d = 1;
+  while (d <= last) {
+    const dow = new Date(y, m - 1, d).getDay();
+    const toSun = dow === 0 ? 0 : 7 - dow;
+    const end = Math.min(last, d + toSun);
+    blocks.push({ s: d, e: end });
+    d = end + 1;
+  }
+  // tgl 1 jatuh di hari Minggu: gabung ke minggu berikutnya supaya tidak ada "minggu" 1 hari
+  if (blocks.length > 1 && new Date(y, m - 1, 1).getDay() === 0) { blocks[1].s = blocks[0].s; blocks.shift(); }
+  return blocks.map((b, i) => {
+    const ws = new Date(y, m - 1, b.s), we = new Date(y, m - 1, b.e);
+    return { idx: i + 1, startStr: formatYMD(ws), endStr: formatYMD(we), startDate: ws, endDate: we,
+      sd: b.s, sm: m, sy: y, ed: b.e, em: m, ey: y, days: b.e - b.s + 1 };
+  });
+}
+
+function prevClippedRangeOf(first) {
+  const e = new Date(first.startDate); e.setDate(e.getDate() - 1);
+  const st = new Date(e); st.setDate(st.getDate() - 6);
+  return { idx: 0, startStr: formatYMD(st), endStr: formatYMD(e), startDate: st, endDate: e,
+    sd: st.getDate(), sm: st.getMonth() + 1, sy: st.getFullYear(), ed: e.getDate(), em: e.getMonth() + 1, ey: e.getFullYear(), days: 7 };
+}
+
 function computeWeeklyPanenForMonth(ym) {
-  const monthRanges = getWeekRanges(ym).map(w => makeWeekPeriod(w, 'Minggu ' + w.idx));
+  const clip = weeklyBatas() === 'bulan';
+  const monthRanges = (clip ? clippedWeeksForMonth(ym) : getWeekRanges(ym)).map(w => makeWeekPeriod(w, 'Minggu ' + w.idx));
   if (!monthRanges.length) return [];
-  return aggregatePeriods(monthRanges, prevWeekRangeOf(monthRanges[0]));
+  return aggregatePeriods(monthRanges, clip ? prevClippedRangeOf(monthRanges[0]) : prevWeekRangeOf(monthRanges[0]));
 }
 
 function weeklyMode() { const el = document.getElementById('minggu-mode'); return el ? el.value : 'bulan'; }
@@ -746,7 +779,7 @@ function computeWeeklyPeriods(span, unit) {
     if (span.mode === 'bulan') return computeWeeklyPanenForMonth(span.from);
     const ranges = weekRangesForSpan(span.from, span.to);
     if (!ranges.length) return [];
-    return aggregatePeriods(ranges, prevWeekRangeOf(ranges[0]));
+    return aggregatePeriods(ranges, weeklyBatas() === 'bulan' ? prevClippedRangeOf(ranges[0]) : prevWeekRangeOf(ranges[0]));
   }
   const ranges = monthRangesFor(span.from, span.to);
   if (!ranges.length) return [];
@@ -762,7 +795,7 @@ function syncWeeklyControls() {
   show('wk-w-bulan', mode !== 'tahun');
   show('wk-w-tahun', mode === 'tahun');
   show('wk-w-rinci', mode === 'rentang');
-  show('wk-w-filter', mode === 'bulan');
+  show('wk-w-batas', weeklyUnit() === 'minggu');
   const lb = document.getElementById('wk-l-bulan'); if (lb) lb.textContent = mode === 'rentang' ? 'Dari bulan' : 'Bulan';
   const sm = document.getElementById('minggu-bulan-sampai');
   const bm = document.getElementById('minggu-bulan');
@@ -839,8 +872,6 @@ function renderWeeklyPanen() {
   if (!bulanEl.value) bulanEl.value = new Date().toISOString().substring(0, 7);
   syncWeeklyControls();
   const ym = bulanEl.value;
-  const filterEl = document.getElementById('minggu-filter');
-  const filterVal = filterEl ? filterEl.value : 'all';
   const span = weeklySpan();
   const unit = weeklyUnit();
   const uName = weeklyUnitName();
@@ -848,14 +879,17 @@ function renderWeeklyPanen() {
 
   const thTag = document.getElementById('wk-th-tag'), thPer = document.getElementById('wk-th-periode');
   if (thTag) thTag.textContent = unit === 'bulan' ? 'Bulan' : (span.mode === 'bulan' ? 'Minggu' : 'Minggu mulai');
-  if (thPer) thPer.textContent = unit === 'bulan' ? 'Periode' : 'Periode (Senin–Sabtu)';
+  if (thPer) thPer.textContent = (unit === 'bulan' || weeklyBatas() === 'bulan') ? 'Periode (tanggal)' : 'Periode (Senin–Sabtu)';
 
   const howTo = weeklyDataMode() === 'both' ? '<div style="margin-top:.5rem;font-size:.8rem;"><b>Cara baca:</b> <b>Panen</b> = hasil panen (Kg) · <b>Kirim</b> = yang dikirim ke Hyoshii (Kg) · <b>Terkirim</b> = Kirim ÷ Panen (<span style="color:#15803d;font-weight:700;">hijau ≥90%</span>, <span style="color:#c2410c;font-weight:700;">oranye ≥75%</span>, <span style="color:#b91c1c;font-weight:700;">merah &lt;75%</span>). Kolom Reject tidak ada %, karena reject kirim sudah termasuk reject packing.</div>' : '';
   if (weeks.length) {
+    const clip = weeklyBatas() === 'bulan';
     document.getElementById('minggu-period-info').innerHTML = (unit === 'minggu' && span.mode === 'bulan')
-      ? `<b>${ghLabelOf(weekGh())}</b> · Menampilkan minggu <b>(Senin–Sabtu)</b> yang beririsan dengan <b>${formatBulanIndo(ym)}</b> — ` +
+      ? (clip
+        ? `<b>${ghLabelOf(weekGh())}</b> · <b>${formatBulanIndo(ym)}</b> per minggu, dipotong tanggal <b>1–${new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate()}</b> (Senin–Minggu) — `
+        : `<b>${ghLabelOf(weekGh())}</b> · Menampilkan minggu <b>(Senin–Sabtu)</b> yang beririsan dengan <b>${formatBulanIndo(ym)}</b> — `) +
         weeks.map(w => `Minggu ${w.idx}: <b>${weekLabel(w)}</b>`).join(' &nbsp;·&nbsp; ') + howTo
-      : `<b>${ghLabelOf(weekGh())}</b> · <b>${span.label}</b> · per <b>${uName}</b>${unit === 'minggu' ? ' (Senin–Sabtu)' : ' (hanya bulan yang ada datanya)'} — ${weeks.length} ${uName}` + howTo;
+      : `<b>${ghLabelOf(weekGh())}</b> · <b>${span.label}</b> · per <b>${uName}</b>${unit === 'minggu' ? (clip ? ' (Senin–Minggu, dipotong per bulan)' : ' (Senin–Sabtu)') : ' (hanya bulan yang ada datanya)'} — ${weeks.length} ${uName}` + howTo;
   } else {
     document.getElementById('minggu-period-info').textContent = unit === 'minggu' ? 'Tidak ada minggu untuk periode ini.' : 'Belum ada data panen pada periode ini.';
   }
@@ -882,8 +916,7 @@ function renderWeeklyPanen() {
     totals.total += w.total;
   });
 
-  const shown = (filterVal === 'all' || span.mode !== 'bulan') ? weeks : weeks.filter(w => String(w.idx) === filterVal);
-  const list = shown.length ? shown : weeks;
+  const list = weeks;
 
   const deltaHtml = (d, isNew) => {
     if (isNew) return '<div class="wk-delta up">▲ baru</div>';
@@ -934,7 +967,7 @@ function renderWeeklyPanen() {
     totalShown.total += w.total;
   });
 
-  weeklyExportData = { ym, span, unit, list, totals: totalShown, monthTotal: totals.total, monthKTotal: totals.k_total, mode };
+  weeklyExportData = { ym, span, unit, batas: weeklyBatas(), list, totals: totalShown, monthTotal: totals.total, monthKTotal: totals.k_total, mode };
 
   // --- RENDER BARIS TOTAL ---
   const fv = key => {
@@ -1037,7 +1070,7 @@ async function downloadWeeklyImage() {
 
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#2d5016'; c.fillRect(0, 0, W, topH);
-  txt(d.unit === 'minggu' ? 'Persebaran Panen & Kirim per Minggu (Senin–Sabtu)' : 'Persebaran Panen & Kirim per Bulan', 16, 28, { b: 1, s: 18, c: '#fff' });
+  txt(d.unit === 'minggu' ? (d.batas === 'bulan' ? 'Persebaran Panen & Kirim per Minggu (dipotong tanggal bulan)' : 'Persebaran Panen & Kirim per Minggu (Senin–Sabtu)') : 'Persebaran Panen & Kirim per Bulan', 16, 28, { b: 1, s: 18, c: '#fff' });
   txt(`${ghLabel} · ${d.span.label} · ${({ both: 'Panen vs Kirim (Kg)', panen: 'Panen', kirim: 'Pengiriman' })[d.mode]} · Hatsuhana · Grade A · Grade B · Reject`, 16, 54, { s: 13, c: '#e2f0d9' });
   txt('PT. Agri Wangi Berry — Processing', 16, 72, { s: 11, c: '#bbd8a5' });
 
