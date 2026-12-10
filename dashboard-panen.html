@@ -390,13 +390,32 @@
   </div>
 
   <div class="card" style="margin-top:1rem;" data-collapse="mingguan" data-open="0">
-    <div class="card-title">Persebaran Panen &amp; Kirim per Minggu (Senin–Sabtu) — Hatsuhana · Grade A · Grade B · Reject</div>
+    <div class="card-title">Persebaran Panen &amp; Kirim — Hatsuhana · Grade A · Grade B · Reject</div>
 
     <div class="row-3" style="align-items:flex-end;">
       <div class="input-group" style="margin-bottom:0;">
-        <label>Bulan</label>
+        <label>Periode</label>
+        <select id="minggu-mode" onchange="renderWeeklyPanen()">
+          <option value="bulan">Satu bulan (per minggu)</option>
+          <option value="rentang">Rentang bulan</option>
+          <option value="tahun">Satu tahun (per bulan)</option>
+        </select>
+      </div>
+      <div class="input-group" id="wk-w-bulan" style="margin-bottom:0;">
+        <label id="wk-l-bulan">Bulan</label>
         <input type="month" id="minggu-bulan" onchange="renderWeeklyPanen()">
       </div>
+      <div class="input-group" id="wk-w-sampai" style="margin-bottom:0;display:none;">
+        <label>Sampai bulan</label>
+        <input type="month" id="minggu-bulan-sampai" onchange="renderWeeklyPanen()">
+      </div>
+      <div class="input-group" id="wk-w-tahun" style="margin-bottom:0;display:none;">
+        <label>Tahun</label>
+        <select id="minggu-tahun" onchange="renderWeeklyPanen()"></select>
+      </div>
+    </div>
+
+    <div class="row-3" style="align-items:flex-end;margin-top:.75rem;">
       <div class="input-group" style="margin-bottom:0;">
         <label>Greenhouse</label>
         <select id="minggu-gh" onchange="renderWeeklyPanen()">
@@ -407,6 +426,21 @@
         </select>
       </div>
       <div class="input-group" style="margin-bottom:0;">
+        <label>Data</label>
+        <select id="minggu-data" onchange="renderWeeklyPanen()">
+          <option value="both">Panen vs Kirim (bandingkan)</option>
+          <option value="panen">Panen saja</option>
+          <option value="kirim">Kirim saja</option>
+        </select>
+      </div>
+      <div class="input-group" id="wk-w-rinci" style="margin-bottom:0;display:none;">
+        <label>Rincian</label>
+        <select id="minggu-rinci" onchange="renderWeeklyPanen()">
+          <option value="bulan">Per bulan</option>
+          <option value="minggu">Per minggu</option>
+        </select>
+      </div>
+      <div class="input-group" id="wk-w-filter" style="margin-bottom:0;">
         <label>Tampilkan</label>
         <select id="minggu-filter" onchange="renderWeeklyPanen()">
           <option value="all">Semua Minggu</option>
@@ -416,17 +450,6 @@
           <option value="4">Minggu 4 saja</option>
           <option value="5">Minggu 5 saja</option>
           <option value="6">Minggu 6 saja</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="row-3" style="margin-top:.75rem;">
-      <div class="input-group" style="margin-bottom:0;">
-        <label>Data</label>
-        <select id="minggu-data" onchange="renderWeeklyPanen()">
-          <option value="both">Panen vs Kirim (bandingkan)</option>
-          <option value="panen">Panen saja</option>
-          <option value="kirim">Kirim saja</option>
         </select>
       </div>
     </div>
@@ -442,8 +465,8 @@
       <table class="recap-table" id="weekly-table" style="min-width:960px;">
         <thead>
           <tr>
-            <th class="th-base">Minggu</th>
-            <th class="th-base">Periode (Senin–Sabtu)</th>
+            <th class="th-base" id="wk-th-tag">Minggu</th>
+            <th class="th-base" id="wk-th-periode">Periode (Senin–Sabtu)</th>
             <th class="th-panen">Hatsuhana (Kg)</th>
             <th class="th-panen">Grade A (Kg)</th>
             <th class="th-panen">Grade B (Kg)</th>
