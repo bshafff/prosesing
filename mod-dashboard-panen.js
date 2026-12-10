@@ -610,6 +610,9 @@ function getWeekRanges(ym) {
     const ws = new Date(cursor);
     const we = new Date(cursor);
     we.setDate(we.getDate() + (WEEK_LEN - 1));
+    // Lewati minggu (Senin–Sabtu) yang seluruhnya jatuh sebelum tanggal 1 bulan ini
+    // (contoh: 1 Nov = Minggu -> 26–31 Okt tidak ikut bulan November)
+    if (we < monthStart) { cursor.setDate(cursor.getDate() + 7); continue; }
     out.push({
       idx: idx++,
       startStr: formatYMD(ws),
