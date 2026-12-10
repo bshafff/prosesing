@@ -651,13 +651,23 @@ function computeWeeklyPanenForMonth(ym) {
   };
   const allRanges = [prevRange, ...monthRanges];
   const result = allRanges.map(w => ({
-    ...w, hatsu: 0, gradeA: 0, gradeB: 0, reject: 0, total: 0, daysSet: new Set()
+    ...w, hatsu: 0, gradeA: 0, gradeB: 0, reject: 0, total: 0,
+    k_hatsu: 0, k_gradeA: 0, k_gradeB: 0, k_reject: 0, k_total: 0, daysSet: new Set()
   }));
-  const db = filterGh(JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]'), weekGh());
+  const allDb = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
+  const ghSel = weekGh();
+  const db = filterGh(allDb, ghSel);
+  // Reject kirim (Fresh/Frozen) tercampur GH 1 & 2 -> dibagi ke GH sesuai dasar alokasi dashboard
+  const alokFn = buildAlokasiGlobal(allDb);
   db.forEach(item => {
     if (!item.tgl) return;
     const w = result.find(x => item.tgl >= x.startStr && item.tgl <= x.endStr);
     if (!w) return;
+    w.k_hatsu  += item.k_hatsu || 0;
+    w.k_gradeA += item.k_a11 || 0;
+    w.k_gradeB += item.k_a15 || 0;
+    if (item.gh === 'GLOBAL') w.k_reject += gKirimOf(item) || 0;
+    else if (ghSel !== 'all') { const a = alokFn(item); w.k_reject += (a.k_frozen || 0) + (a.k_rfresh || 0); }
     w.hatsu  += item.p_hatsu  || 0;
     w.gradeA += item.p_gradea || 0;
     w.gradeB += item.p_gradeb || 0;
@@ -666,6 +676,7 @@ function computeWeeklyPanenForMonth(ym) {
   });
   result.forEach(w => {
     w.total = w.hatsu + w.gradeA + w.gradeB + w.reject;
+    w.k_total = w.k_hatsu + w.k_gradeA + w.k_gradeB + w.k_reject;
     w.daysWithData = w.daysSet.size;
   });
   for (let i = 1; i < result.length; i++) {
@@ -676,6 +687,13 @@ function computeWeeklyPanenForMonth(ym) {
       else if (cv > 0) { w['d_' + g.key] = null; w['dnew_' + g.key] = true; }
       else { w['d_' + g.key] = null; w['dnew_' + g.key] = false; }
     });
+    WEEK_GRADES.forEach(g => {
+      const cv = w['k_' + g.key], pv = p['k_' + g.key];
+      if (pv > 0) { w['dk_' + g.key] = (cv - pv) / pv * 100; w['dknew_' + g.key] = false; }
+      else { w['dk_' + g.key] = null; w['dknew_' + g.key] = cv > 0; }
+    });
+    if (p.k_total > 0) { w.dk_total = (w.k_total - p.k_total) / p.k_total * 100; w.dknew_total = false; }
+    else { w.dk_total = null; w.dknew_total = w.k_total > 0; }
     if (p.total > 0) { w.d_total = (w.total - p.total) / p.total * 100; w.dnew_total = false; }
     else if (w.total > 0) { w.d_total = null; w.dnew_total = true; }
     else { w.d_total = null; w.dnew_total = false; }
@@ -713,8 +731,9 @@ function renderWeeklyPanen() {
     return;
   }
 
-  const totals = { hatsu: 0, gradeA: 0, gradeB: 0, reject: 0, total: 0 };
+  const totals = { hatsu: 0, gradeA: 0, gradeB: 0, reject: 0, total: 0, k_hatsu: 0, k_gradeA: 0, k_gradeB: 0, k_reject: 0, k_total: 0 };
   weeks.forEach(w => {
+    ['k_hatsu','k_gradeA','k_gradeB','k_reject','k_total'].forEach(k => totals[k] += w[k]);
     totals.hatsu += w.hatsu;
     totals.gradeA += w.gradeA;
     totals.gradeB += w.gradeB;
@@ -737,6 +756,17 @@ function renderWeeklyPanen() {
     return `<div class="wk-pct">${(v / total * 100).toFixed(1)}% ${label || 'dari total minggu'}</div>`;
   };
 
+  const mode = weeklyDataMode();
+  const rateOf = (k, p) => p > 0 ? (k / p * 100) : null;
+  const cellHtml = (pv, kv, dP, nP, dK, nK, totalRef, refLabel) => {
+    if (mode === 'panen') return `<div class="wk-val">${pv.toFixed(2)}</div>${pctHtml(pv, totalRef.p, refLabel)}${deltaHtml(dP, nP)}`;
+    if (mode === 'kirim') return `<div class="wk-val">${kv.toFixed(2)}</div>${pctHtml(kv, totalRef.k, refLabel)}${deltaHtml(dK, nK)}`;
+    const r = rateOf(kv, pv), sel = pv - kv;
+    return `<div class="wk-val" style="color:#2d5016;">${pv.toFixed(2)} <small style="font-weight:600;color:#64748b;">panen</small></div>` +
+      `<div class="wk-val" style="color:#2563eb;">${kv.toFixed(2)} <small style="font-weight:600;color:#64748b;">kirim</small></div>` +
+      `<div class="wk-pct">Rate kirim ${r === null ? '–' : r.toFixed(1) + '%'} · selisih ${sel.toFixed(2)}</div>` +
+      deltaHtml(dP, nP);
+  };
   tbody.innerHTML = list.map(w => `
     <tr>
       <td class="tgl-col">Minggu ${w.idx}</td>
@@ -744,23 +774,14 @@ function renderWeeklyPanen() {
         ${weekLabel(w)}<br>
         <small style="color:#94a3b8;">${w.days} hari · ${w.daysWithData} hari terisi data</small>
       </td>
-      ${WEEK_GRADES.map(g =>
-        `<td>
-          <div class="wk-val">${w[g.key].toFixed(2)}</div>
-          ${pctHtml(w[g.key], w.total)}
-          ${deltaHtml(w['d_' + g.key], w['dnew_' + g.key])}
-        </td>`
-      ).join('')}
-      <td class="col-total">
-        <div class="wk-val">${w.total.toFixed(2)}</div>
-        ${pctHtml(w.total, totals.total, 'dari total bulan')}
-        ${deltaHtml(w.d_total, w.dnew_total)}
-      </td>
+      ${WEEK_GRADES.map(g => `<td>${cellHtml(w[g.key], w['k_' + g.key], w['d_' + g.key], w['dnew_' + g.key], w['dk_' + g.key], w['dknew_' + g.key], { p: w.total, k: w.k_total }, 'dari total minggu')}</td>`).join('')}
+      <td class="col-total">${cellHtml(w.total, w.k_total, w.d_total, w.dnew_total, w.dk_total, w.dknew_total, { p: totals.total, k: totals.k_total }, 'dari total bulan')}</td>
     </tr>`).join('');
 
   // --- HITUNG TOTAL BAWAH TABEL ---
-  const totalShown = { hatsu: 0, gradeA: 0, gradeB: 0, reject: 0, total: 0 };
+  const totalShown = { hatsu: 0, gradeA: 0, gradeB: 0, reject: 0, total: 0, k_hatsu: 0, k_gradeA: 0, k_gradeB: 0, k_reject: 0, k_total: 0 };
   list.forEach(w => {
+    ['k_hatsu','k_gradeA','k_gradeB','k_reject','k_total'].forEach(k => totalShown[k] += w[k]);
     totalShown.hatsu += w.hatsu;
     totalShown.gradeA += w.gradeA;
     totalShown.gradeB += w.gradeB;
@@ -768,19 +789,24 @@ function renderWeeklyPanen() {
     totalShown.total += w.total;
   });
 
-  weeklyExportData = { ym, list, totals: totalShown, monthTotal: totals.total };
+  weeklyExportData = { ym, list, totals: totalShown, monthTotal: totals.total, monthKTotal: totals.k_total, mode };
 
   // --- RENDER BARIS TOTAL ---
+  const fv = key => {
+    const pk = totalShown[key], kk = totalShown['k_' + key];
+    if (mode === 'panen') return pk.toFixed(2);
+    if (mode === 'kirim') return kk.toFixed(2);
+    return `${pk.toFixed(2)}<br><span style="color:#bfdbfe;font-size:.75rem;">kirim ${kk.toFixed(2)}${pk > 0 ? ' (' + (kk / pk * 100).toFixed(1) + '%)' : ''}</span>`;
+  };
+  const fcell = key => `<td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${fv(key)}</td>`;
   footEl.innerHTML = `<tr>
     <td class="tgl-col" style="background:#2d5016;color:#fff;">TOTAL</td>
     <td class="wk-periode" style="background:#2d5016;color:#fff;">Total Keseluruhan</td>
-    <td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${totalShown.hatsu.toFixed(2)}</td>
-    <td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${totalShown.gradeA.toFixed(2)}</td>
-    <td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${totalShown.gradeB.toFixed(2)}</td>
-    <td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${totalShown.reject.toFixed(2)}</td>
-    <td style="background:#2d5016;color:#fff;font-weight:bold;font-size:0.9rem;text-align:right;">${totalShown.total.toFixed(2)}</td>
+    ${fcell('hatsu')}${fcell('gradeA')}${fcell('gradeB')}${fcell('reject')}${fcell('total')}
   </tr>`;
 }
+
+function weeklyDataMode() { const el = document.getElementById('minggu-data'); return el ? el.value : 'both'; }
 
 function weeklyDeltaText(d, isNew) {
   if (isNew) return '▲ baru';
@@ -826,7 +852,7 @@ function downloadWeeklyImage() {
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#2d5016'; c.fillRect(0, 0, W, topH);
   txt('Persebaran Panen per Minggu (Senin–Sabtu)', 16, 28, { b: 1, s: 18, c: '#fff' });
-  txt(`${ghLabel} · ${formatBulanIndo(d.ym)} · Hatsuhana · Grade A · Grade B · Reject`, 16, 54, { s: 13, c: '#e2f0d9' });
+  txt(`${ghLabel} · ${formatBulanIndo(d.ym)} · ${({ both: 'Panen vs Kirim (Kg)', panen: 'Panen', kirim: 'Pengiriman' })[d.mode]} · Hatsuhana · Grade A · Grade B · Reject`, 16, 54, { s: 13, c: '#e2f0d9' });
   txt('PT. Agri Wangi Berry — Processing', 16, 72, { s: 11, c: '#bbd8a5' });
 
   let x = 0;
@@ -857,25 +883,24 @@ function downloadWeeklyImage() {
 
   let y = topH + headH;
   rows.forEach((w, idx) => {
-    const cells = WEEK_GRADES.map(g => ({
-      kg: w[g.key].toFixed(2),
-      pct: weeklyPctText(w[g.key], w.total, 'dari total minggu'),
-      delta: weeklyDeltaText(w['d_' + g.key], w['dnew_' + g.key])
-    }));
-    cells.push({
-      kg: w.total.toFixed(2),
-      pct: weeklyPctText(w.total, d.monthTotal, 'dari total bulan'),
-      delta: weeklyDeltaText(w.d_total, w.dnew_total)
-    });
+    const mk = (pv, kv, dP, nP, dK, nK, refP, refK, lbl) => {
+      if (d.mode === 'kirim') return { kg: kv.toFixed(2), pct: weeklyPctText(kv, refK, lbl), delta: weeklyDeltaText(dK, nK) };
+      if (d.mode === 'panen') return { kg: pv.toFixed(2), pct: weeklyPctText(pv, refP, lbl), delta: weeklyDeltaText(dP, nP) };
+      return { kg: `${pv.toFixed(2)} / ${kv.toFixed(2)}`, pct: 'panen / kirim · rate ' + (pv > 0 ? (kv / pv * 100).toFixed(1) + '%' : '–'), delta: weeklyDeltaText(dP, nP) };
+    };
+    const cells = WEEK_GRADES.map(g => mk(w[g.key], w['k_' + g.key], w['d_' + g.key], w['dnew_' + g.key], w['dk_' + g.key], w['dknew_' + g.key], w.total, w.k_total, 'dari total minggu'));
+    cells.push(mk(w.total, w.k_total, w.d_total, w.dnew_total, w.dk_total, w.dknew_total, d.monthTotal, d.monthKTotal, 'dari total bulan'));
     drawRow(y, `Minggu ${w.idx}`, [weekLabel(w), `${w.days} hari · ${w.daysWithData} terisi`], cells, idx % 2 ? '#f8faf7' : '#ffffff', '#1a1a18', '#64748b');
     y += rowH;
   });
 
-  const tot = WEEK_GRADES.map(g => ({
-    kg: d.totals[g.key].toFixed(2),
-    pct: weeklyPctText(d.totals[g.key], d.totals.total, 'dari total'), delta: ''
-  }));
-  tot.push({ kg: d.totals.total.toFixed(2), pct: '', delta: '' });
+  const tt = key => {
+    const pv = d.totals[key], kv = d.totals['k_' + key];
+    if (d.mode === 'kirim') return { kg: kv.toFixed(2), pct: key === 'total' ? '' : weeklyPctText(kv, d.totals.k_total, 'dari total'), delta: '' };
+    if (d.mode === 'panen') return { kg: pv.toFixed(2), pct: key === 'total' ? '' : weeklyPctText(pv, d.totals.total, 'dari total'), delta: '' };
+    return { kg: `${pv.toFixed(2)} / ${kv.toFixed(2)}`, pct: 'rate ' + (pv > 0 ? (kv / pv * 100).toFixed(1) + '%' : '–'), delta: '' };
+  };
+  const tot = WEEK_GRADES.map(g => tt(g.key)); tot.push(tt('total'));
   drawRow(y, 'TOTAL', ['Total keseluruhan'], tot, '#2d5016', '#ffffff', '#d9ead0');
   y += rowH;
 
@@ -899,13 +924,16 @@ function renderWeeklyChart(weeks) {
     el.innerHTML = '<div style="text-align:center;color:#999;padding:2rem;">Belum ada data panen untuk grafik mingguan</div>';
     return;
   }
+  const mode = weeklyDataMode();
+  if (mode === 'both') { renderWeeklyCompare(el, weeks); return; }
+  const pref = mode === 'kirim' ? 'k_' : '';
   const W = Math.max(560, weeks.length * 150);
   const H = 320;
   const padL = 58, padR = 20, padT = 24, padB = 92;
   const chartW = W - padL - padR;
   const chartH = H - padT - padB;
   let maxVal = 0;
-  weeks.forEach(w => { maxVal = Math.max(maxVal, w.hatsu, w.gradeA, w.gradeB, w.reject); });
+  weeks.forEach(w => { WEEK_GRADES.forEach(g => { maxVal = Math.max(maxVal, w[pref + g.key]); }); });
   maxVal = Math.ceil((maxVal || 1) * 1.18);
   const slotW = chartW / weeks.length;
   const barW = Math.min(22, slotW / 5.6);
@@ -923,14 +951,12 @@ function renderWeeklyChart(weeks) {
     const cx = slotX + slotW / 2;
     const x0 = cx - groupW / 2;
     WEEK_GRADES.forEach((g, gi) => {
-      const val = w[g.key];
+      const val = w[pref + g.key];
       const h = (val / maxVal) * chartH;
       const x = x0 + gi * (barW + 4);
       const y = padT + chartH - h;
       svg += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(0, h)}" fill="${g.color}" rx="2"><title>Minggu ${w.idx} (${weekLabel(w)}) · ${g.label}: ${val.toFixed(2)} Kg</title></rect>`;
-      if (val > 0) {
-        svg += `<text x="${x + barW / 2}" y="${y - 3}" text-anchor="middle" font-size="8.5" fill="#555">${val.toFixed(0)}</text>`;
-      }
+      if (val > 0) svg += `<text x="${x + barW / 2}" y="${y - 3}" text-anchor="middle" font-size="8.5" fill="#555">${val.toFixed(0)}</text>`;
     });
     svg += `<text x="${cx}" y="${H - padB + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#444">Minggu ${w.idx}</text>`;
     const label = (w.sm === w.em) ? `${w.sd}–${w.ed} ${mS[w.sm - 1]}` : `${w.sd} ${mS[w.sm - 1]}–${w.ed} ${mS[w.em - 1]}`;
@@ -942,6 +968,46 @@ function renderWeeklyChart(weeks) {
   el.innerHTML = svg + `<div class="chart-legend">` +
     WEEK_GRADES.map(g => `<span><span class="dot" style="background:${g.color};"></span> ${g.label}</span>`).join('') +
     `</div>`;
+}
+
+// Mode "Panen vs Kirim": satu panel kecil per grade (+ Total), batang panen vs kirim per minggu, garis rate kirim
+function renderWeeklyCompare(el, weeks) {
+  const panels = [{ key: 'total', label: 'Total', color: '#0f172a' }].concat(WEEK_GRADES);
+  const mS = BULAN_SINGKAT;
+  const W = Math.max(300, weeks.length * 72 + 70), H = 230;
+  const padL = 44, padR = 12, padT = 34, padB = 42;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const slotW = cw / weeks.length;
+  const bw = Math.min(16, slotW / 3);
+  const html = panels.map(g => {
+    const pk = w => w[g.key], kk = w => w['k_' + g.key];
+    let mx = 0; weeks.forEach(w => { mx = Math.max(mx, pk(w), kk(w)); });
+    mx = Math.ceil((mx || 1) * 1.2);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" preserveAspectRatio="xMidYMid meet">`;
+    svg += `<text x="${padL}" y="16" font-size="13" font-weight="800" fill="${g.color}">${g.label}</text>`;
+    for (let i = 0; i <= 3; i++) {
+      const y = padT + ch * i / 3;
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb"/>`;
+      svg += `<text x="${padL - 5}" y="${y + 3.5}" text-anchor="end" font-size="9" fill="#888">${(mx * (1 - i / 3)).toFixed(0)}</text>`;
+    }
+    weeks.forEach((w, i) => {
+      const cx = padL + slotW * i + slotW / 2;
+      [[pk(w), g.color === '#0f172a' ? '#2d5016' : g.color, 'Panen'], [kk(w), '#94a3b8', 'Kirim']].forEach(([v, col, nm], bi) => {
+        const h = v / mx * ch, x = cx - bw - 1 + bi * (bw + 2), y = padT + ch - h;
+        svg += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0, h)}" fill="${col}" rx="2"><title>Minggu ${w.idx} · ${g.label} ${nm}: ${v.toFixed(2)} Kg</title></rect>`;
+        if (v > 0) svg += `<text x="${x + bw / 2}" y="${y - 3}" text-anchor="middle" font-size="8" fill="#555">${v.toFixed(0)}</text>`;
+      });
+      const r = pk(w) > 0 ? kk(w) / pk(w) * 100 : null;
+      svg += `<text x="${cx}" y="${H - padB + 14}" text-anchor="middle" font-size="10" font-weight="700" fill="#444">M${w.idx}</text>`;
+      svg += `<text x="${cx}" y="${H - padB + 27}" text-anchor="middle" font-size="9" font-weight="700" fill="${r === null ? '#aaa' : (r >= 90 ? '#16a34a' : r >= 75 ? '#ea580c' : '#dc2626')}">${r === null ? '–' : r.toFixed(0) + '%'}</text>`;
+    });
+    svg += `<line x1="${padL}" y1="${padT + ch}" x2="${W - padR}" y2="${padT + ch}" stroke="#999"/></svg>`;
+    return `<div style="min-width:0;">${svg}</div>`;
+  }).join('');
+  el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.75rem;">${html}</div>` +
+    `<div class="chart-legend"><span><span class="dot" style="background:#2d5016;"></span> Panen (warna grade)</span>` +
+    `<span><span class="dot" style="background:#94a3b8;"></span> Terkirim</span>` +
+    `<span>% di bawah minggu = rate kirim (hijau ≥90%, oranye ≥75%, merah &lt;75%)</span></div>`;
 }
 
 // ========== SCREENSHOT: PERBANDINGAN BULANAN ==========
