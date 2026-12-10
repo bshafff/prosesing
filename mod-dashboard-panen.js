@@ -823,7 +823,7 @@ function weeklyPctText(v, total, label) {
   return `${(v / total * 100).toFixed(1)}% ${label}`;
 }
 
-function downloadWeeklyImage() {
+async function downloadWeeklyImage() {
   renderWeeklyPanen();
   const d = weeklyExportData;
   if (!d) { showToast('Belum ada data panen untuk bulan ini', 'error'); return; }
@@ -835,7 +835,46 @@ function downloadWeeklyImage() {
   const W = cols.reduce((a, c) => a + c.w, 0);
   const rowH = 64, headH = 34, topH = 86;
   const rows = d.list;
-  const H = topH + headH + rows.length * rowH + rowH;
+
+  // --- Grafik (SVG di halaman) ikut masuk gambar, diletakkan di atas tabel ---
+  const loadSvg = svgEl => new Promise(res => {
+    try {
+      const vb = (svgEl.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+      if (vb.length !== 4 || !vb[2] || !vb[3]) return res(null);
+      const cl = svgEl.cloneNode(true);
+      cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      cl.setAttribute('width', vb[2]); cl.setAttribute('height', vb[3]);
+      cl.removeAttribute('style'); cl.removeAttribute('class');
+      cl.setAttribute('font-family', 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif');
+      const img = new Image();
+      img.onload = () => res({ img, w: vb[2], h: vb[3] });
+      img.onerror = () => res(null);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+    } catch (e) { res(null); }
+  });
+  const chartImgs = (await Promise.all([...document.querySelectorAll('#chart-weekly svg')].map(loadSvg))).filter(Boolean);
+  const cPad = 12, legendH = 28;
+  const cCols = d.mode === 'both' ? 3 : 1;
+  const cellW = (W - cPad * (cCols + 1)) / cCols;
+  const chartLayout = [];
+  let chartBlockH = 0;
+  if (chartImgs.length) {
+    let cy = cPad;
+    for (let i = 0; i < chartImgs.length; i += cCols) {
+      const rowItems = chartImgs.slice(i, i + cCols).map(o => {
+        const sc1 = Math.min(cellW / o.w, d.mode === 'both' ? 9 : 1.3);
+        return { o, dw: o.w * sc1, dh: o.h * sc1 };
+      });
+      const rh = Math.max(...rowItems.map(r => r.dh));
+      rowItems.forEach((r, k) => {
+        const slotX = cPad + k * (cellW + cPad);
+        chartLayout.push({ o: r.o, x: slotX + (cellW - r.dw) / 2, y: cy, w: r.dw, h: r.dh });
+      });
+      cy += rh + cPad;
+    }
+    chartBlockH = cy + legendH;
+  }
+  const H = topH + chartBlockH + headH + rows.length * rowH + rowH;
   const sc = 2;
   const cv = document.createElement('canvas');
   cv.width = W * sc; cv.height = H * sc;
@@ -857,6 +896,23 @@ function downloadWeeklyImage() {
   txt('Persebaran Panen per Minggu (Senin–Sabtu)', 16, 28, { b: 1, s: 18, c: '#fff' });
   txt(`${ghLabel} · ${formatBulanIndo(d.ym)} · ${({ both: 'Panen vs Kirim (Kg)', panen: 'Panen', kirim: 'Pengiriman' })[d.mode]} · Hatsuhana · Grade A · Grade B · Reject`, 16, 54, { s: 13, c: '#e2f0d9' });
   txt('PT. Agri Wangi Berry — Processing', 16, 72, { s: 11, c: '#bbd8a5' });
+
+  if (chartBlockH) {
+    chartLayout.forEach(it => c.drawImage(it.o.img, it.x, topH + it.y, it.w, it.h));
+    const ly = topH + chartBlockH - legendH / 2;
+    if (d.mode === 'both') {
+      txt('Batang warna = Panen · abu = Terkirim · % di bawah minggu = rate kirim (hijau ≥90%, oranye ≥75%, merah <75%)', 16, ly, { s: 11, c: '#64748b' });
+    } else {
+      let lx = 16;
+      WEEK_GRADES.forEach(g => {
+        c.fillStyle = g.color; c.fillRect(lx, ly - 5, 10, 10);
+        txt(g.label, lx + 15, ly, { s: 11, c: '#475569' });
+        lx += 30 + g.label.length * 7;
+      });
+    }
+    c.strokeStyle = '#e5e7eb'; c.beginPath(); c.moveTo(0, topH + chartBlockH); c.lineTo(W, topH + chartBlockH); c.stroke();
+    c.translate(0, chartBlockH);
+  }
 
   let x = 0;
   c.fillStyle = '#e8f0e2'; c.fillRect(0, topH, W, headH);
