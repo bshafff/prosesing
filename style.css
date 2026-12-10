@@ -667,3 +667,5 @@ body { font-size: .9rem; }
 .btn-group.save-bar .btn:not(.btn-primary) { flex: 0 0 auto; padding-left: 16px; padding-right: 16px; }
 
 .toast { border-radius: 16px; padding: 12px 16px; line-height: 1.4; max-width: min(420px, calc(100vw - 32px)); }
+
+.wk-pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:.68rem; font-weight:800; }
