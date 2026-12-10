@@ -390,7 +390,7 @@
   </div>
 
   <div class="card" style="margin-top:1rem;" data-collapse="mingguan" data-open="0">
-    <div class="card-title">Persebaran Panen per Minggu (Senin–Sabtu) — Hatsuhana · Grade A · Grade B · Reject</div>
+    <div class="card-title">Persebaran Panen &amp; Kirim per Minggu (Senin–Sabtu) — Hatsuhana · Grade A · Grade B · Reject</div>
 
     <div class="row-3" style="align-items:flex-end;">
       <div class="input-group" style="margin-bottom:0;">
@@ -416,6 +416,17 @@
           <option value="4">Minggu 4 saja</option>
           <option value="5">Minggu 5 saja</option>
           <option value="6">Minggu 6 saja</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-3" style="margin-top:.75rem;">
+      <div class="input-group" style="margin-bottom:0;">
+        <label>Data</label>
+        <select id="minggu-data" onchange="renderWeeklyPanen()">
+          <option value="both">Panen vs Kirim (bandingkan)</option>
+          <option value="panen">Panen saja</option>
+          <option value="kirim">Kirim saja</option>
         </select>
       </div>
     </div>
