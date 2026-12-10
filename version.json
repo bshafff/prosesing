@@ -1,5 +1,5 @@
 {
-  "version": "1.19.7",
+  "version": "1.20.0",
   "released": "2026-12-10",
-  "notes": "Persebaran Mingguan: tambah data kirim per grade per GH, mode Panen vs Kirim (panel per grade + rate kirim), screenshot ikut"
+  "notes": "Persebaran Panen & Kirim: pilih Periode (satu bulan per minggu, rentang bulan, satu tahun per bulan), rincian rentang per bulan/minggu, label sel lebih jelas"
 }
