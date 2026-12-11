@@ -1038,3 +1038,10 @@ function executeImport() {
     showToast('Gagal import: ' + err.message, 'error');
   }
 }
+
+
+// Tanggal lokal (YYYY-MM-DD). Jangan pakai toISOString() untuk "hari ini": itu UTC, di WIB sebelum jam 07.00 hasilnya kemarin.
+function todayLocal(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}

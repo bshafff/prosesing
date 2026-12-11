@@ -146,10 +146,32 @@ function hitungAllPanen() {
 }
 
 // ========== ISI FORM DARI DATA TERSIMPAN (per tanggal) ==========
+// ---- isian yang belum disimpan (per tab) ----
+const PN_TAB_NAMA = { panen: 'Panen & Reject Kebun', proc: 'Reject & Pengiriman', tamu: 'Tamu / Sampel', stok: 'Stok Reject' };
+const pnDirty = new Set();
+let pnPrevTgl = '';
+document.addEventListener('input', e => {
+  const p = e.target && e.target.closest ? e.target.closest('#panen .pn-panel') : null;
+  if (p) pnDirty.add(p.id.replace('pn-panel-', ''));
+});
+window.addEventListener('beforeunload', e => { if (pnDirty.size) { e.preventDefault(); e.returnValue = ''; } });
+
+function onPanenDateChange() {
+  const el = document.getElementById('panen-tgl');
+  if (!el) return;
+  if (pnDirty.size) {
+    const nama = [...pnDirty].map(k => PN_TAB_NAMA[k] || k).join(', ');
+    if (!confirm('Ada isian yang belum disimpan di: ' + nama + '.\n\nGanti tanggal dan buang isian itu?')) { el.value = pnPrevTgl; return; }
+  }
+  pnDirty.clear();
+  loadPanenForDate();
+}
+
 function loadPanenForDate() {
   const tglEl = document.getElementById('panen-tgl');
   if (!tglEl || !tglEl.value) return;
   const tgl = tglEl.value;
+  pnPrevTgl = tgl;
   const db = JSON.parse(localStorage.getItem(PANEN_STORAGE_KEY) || '[]');
 
   // kosongkan semua input dulu
@@ -205,7 +227,13 @@ function pnFinishSave(msg) {
   showToast(msg);
   renderTablePanen();
   updateDashboard();
-  loadPanenForDate(); // refresh status ✅ + pastikan form = data tersimpan
+  // refresh status ✅ + form = data tersimpan, tapi isian tab lain yang belum disimpan jangan ikut terhapus
+  const keep = {};
+  document.querySelectorAll('#panen .pn-panel:not(.active) input').forEach(i => { if (i.id) keep[i.id] = i.value; });
+  loadPanenForDate();
+  Object.keys(keep).forEach(id => { const el = document.getElementById(id); if (el) el.value = keep[id]; });
+  hitungAllPanen();
+  pnStokInfo();
 }
 
 function pnGetTgl() {
@@ -224,6 +252,7 @@ function simpanTabPanen() {
   });
   if (n === 0) { showToast('Isi minimal 1 data panen / reject kebun!', 'error'); return; }
   window.__pnDb = db;
+  pnDirty.delete('panen');
   pnFinishSave('✅ Panen & Reject Kebun tersimpan!');
 }
 
@@ -239,6 +268,7 @@ function simpanTabProcessing() {
   if (pnUpsert(db, tgl, 'GLOBAL', pnReadFields(PN_FIELDS.procGlobal), false)) n++;
   if (n === 0) { showToast('Isi minimal 1 data reject / pengiriman!', 'error'); return; }
   window.__pnDb = db;
+  pnDirty.delete('proc');
   pnFinishSave('✅ Reject & Pengiriman tersimpan!');
 }
 
@@ -249,6 +279,7 @@ function simpanTabTamu() {
   fields.t_ket = document.getElementById('t-ket').value;
   if (!pnUpsert(db, tgl, 'GLOBAL', fields, false)) { showToast('Isi minimal 1 data tamu / sampel!', 'error'); return; }
   window.__pnDb = db;
+  pnDirty.delete('tamu');
   pnFinishSave('✅ Tamu / Sampel tersimpan!');
 }
 
@@ -348,6 +379,7 @@ function simpanTabStok() {
 function resetFormPanen() {
   const panel = document.getElementById('pn-panel-' + panenActiveTab);
   if (panel) panel.querySelectorAll('input').forEach(i => i.value = '');
+  pnDirty.delete(panenActiveTab);
   hitungAllPanen();
 }
 

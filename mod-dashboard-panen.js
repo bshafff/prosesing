@@ -328,22 +328,24 @@ function updateDashboard() {
   const dPanenEl = document.getElementById('stat-panen-delta');
   if (pCount === 0 || pPanen <= 0) {
     dPanenEl.className = 'stat-delta';
-    dPanenEl.textContent = '– belum ada data periode sebelumnya';
+    dPanenEl.textContent = '– belum ada data periode lalu';
   } else {
     const pct = (T.panen_total - pPanen) / pPanen * 100;
     dPanenEl.className = 'stat-delta ' + (pct > 0 ? 'up' : pct < 0 ? 'down' : '');
-    dPanenEl.textContent = `${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct).toFixed(1)}% vs periode sebelumnya${cutoffLabel}`;
+    dPanenEl.textContent = `${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct).toFixed(1)}% vs periode lalu`;
+    dPanenEl.title = 'Dibanding periode sebelumnya' + cutoffLabel;
   }
 
   const dRejEl = document.getElementById('stat-rej-rate-delta');
   if (pCount === 0 || pPanen <= 0) {
     dRejEl.className = 'stat-delta';
-    dRejEl.textContent = '– belum ada data periode sebelumnya';
+    dRejEl.textContent = '– belum ada data periode lalu';
   } else {
     const pRate = pRej / pPanen * 100;
     const diff = rejectRate - pRate;
     dRejEl.className = 'stat-delta ' + (diff > 0 ? 'down' : diff < 0 ? 'up' : '');
-    dRejEl.textContent = `${diff > 0 ? '▲' : diff < 0 ? '▼' : '='} ${Math.abs(diff).toFixed(2)} poin vs periode sebelumnya (${pRate.toFixed(2)}%)${cutoffLabel}`;
+    dRejEl.textContent = `${diff > 0 ? '▲' : diff < 0 ? '▼' : '='} ${Math.abs(diff).toFixed(2)} poin vs periode lalu (${pRate.toFixed(2)}%)`;
+    dRejEl.title = 'Dibanding periode sebelumnya' + cutoffLabel;
   }
 
   renderChartRejectPie(T);
@@ -374,7 +376,7 @@ function onBulanCompareModeChange() {
 function getBulanComparePeriod() {
   const modeEl = document.getElementById('bulan-compare-mode');
   const mode = modeEl ? modeEl.value : 'all';
-  const todayYM = new Date().toISOString().substring(0, 7);
+  const todayYM = todayLocal().substring(0, 7);
   if (mode === 'range') {
     const dariEl = document.getElementById('bulan-compare-dari');
     const sampaiEl = document.getElementById('bulan-compare-sampai');
@@ -830,7 +832,7 @@ function weeklyUnitName() { return weeklyUnit() === 'minggu' ? 'minggu' : 'bulan
 
 function weeklySpan() {
   const mode = weeklyMode();
-  const cur = new Date().toISOString().substring(0, 7);
+  const cur = todayLocal().substring(0, 7);
   const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   if (mode === 'tahun') {
     const y = v('minggu-tahun') || cur.slice(0, 4);
@@ -940,7 +942,7 @@ function aggregatePeriods(monthRanges, prevRange) {
 function renderWeeklyPanen() {
   const bulanEl = document.getElementById('minggu-bulan');
   if (!bulanEl) return;
-  if (!bulanEl.value) bulanEl.value = new Date().toISOString().substring(0, 7);
+  if (!bulanEl.value) bulanEl.value = todayLocal().substring(0, 7);
   syncWeeklyControls();
   const ym = bulanEl.value;
   const span = weeklySpan();
@@ -1695,7 +1697,7 @@ function renderRejectBreakdown() {
   sorted.forEach(m => { monthCounts[m.ym] = (monthCounts[m.ym] || 0) + 1; });
 
   let currentMonth = '';
-  const nowYM = new Date().toISOString().substring(0, 7);
+  const nowYM = todayLocal().substring(0, 7);
 
   // 3. Render tabel
   tbody.innerHTML = sorted.map(m => {

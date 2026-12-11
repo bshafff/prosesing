@@ -695,7 +695,7 @@ function simpanDataKemasan() {
 }
 
 function resetFormKemasan() {
-  document.getElementById('kemasan-tgl').value = new Date().toISOString().split('T')[0];
+  document.getElementById('kemasan-tgl').value = todayLocal();
   renderKemasanForms();
 }
 

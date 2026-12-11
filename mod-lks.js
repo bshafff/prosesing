@@ -148,7 +148,7 @@ function simpanDataLks() {
 }
 
 function resetFormLks() {
-  document.getElementById('lks-tanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('lks-tanggal').value = todayLocal();
   document.getElementById('lks-nama').value = '';
   document.getElementById('lks-grade').value = '';
   document.getElementById('lks-jobTambahan').value = '';

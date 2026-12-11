@@ -423,6 +423,12 @@ tr:hover td { background: var(--leaf-wash); }
 .dash-collapsible.collapsed > :not(.card-title):not(.chart-title) { display: none !important; }
 .dash-collapsible.collapsed > .card-title, .dash-collapsible.collapsed > .chart-title { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
 
+/* ---------- Chip periode dashboard menempel di atas ---------- */
+#dashboard > .view-toolbar { position: static; }
+.dash-sticky { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 29; margin: 0 -1rem .75rem; padding: .45rem 1rem .1rem; background: rgba(242, 245, 238, .96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.dash-sticky .chips { padding-bottom: 4px; }
+.dash-sticky .chip-note { margin: 0 0 6px; }
+
 /* ---------- Pilih bagian dashboard ---------- */
 .dash-hidden { display: none !important; }
 .dash-picker { margin-bottom: 1rem; }

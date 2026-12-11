@@ -1,5 +1,5 @@
 {
-  "version": "1.20.2",
+  "version": "1.20.3",
   "released": "2026-12-11",
-  "notes": "Dashboard Panen: pilih bagian yang ditampilkan lewat centang (Cek Data, Produktivitas, Reject, Rekap, dll); default hanya ringkasan"
+  "notes": "Input lebih nyaman: Enter pindah kolom, keypad angka, isi terpilih saat diklik, scroll tidak ubah angka; isian tab lain tidak hilang saat simpan; peringatan ganti tanggal; tanggal default pakai waktu lokal; chip periode dashboard menempel"
 }

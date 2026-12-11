@@ -90,7 +90,7 @@ async function initApp() {
   document.body.dataset.view = 'home';
 
   // 2. Set default tanggal
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayLocal();
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('lks-tanggal', today);
   setVal('panen-tgl', today);
@@ -105,7 +105,7 @@ async function initApp() {
   // Menghitung tanggal 30 hari yang lalu
   const date30DaysAgo = new Date();
   date30DaysAgo.setDate(date30DaysAgo.getDate() - 30);
-  const ymd30 = date30DaysAgo.toISOString().split('T')[0];
+  const ymd30 = todayLocal(date30DaysAgo);
   
   // Isi otomatis filter dari & sampai untuk Grafik Tren Reject
   setVal('reject-chart-dari', ymd30);
@@ -270,4 +270,65 @@ document.addEventListener('click', e => {
   }
   const tab = e.target.closest('.sub-tab');
   if (tab && tab.scrollIntoView) tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+});
+
+
+// ========== KENYAMANAN INPUT (laptop & HP) ==========
+// - keypad angka di HP (desimal untuk Kg, bulat untuk Pcs) + tombol "Next"
+// - klik kolom angka: isi lama terpilih semua, ketik langsung mengganti
+// - scroll mouse / panah atas-bawah tidak mengubah angka tanpa sengaja
+// - Enter (atau panah bawah) pindah ke kolom berikutnya, panah atas kembali
+function applyInputHints(root) {
+  (root || document).querySelectorAll('input[type=number], input[type=text]:not([readonly])').forEach(i => {
+    if (i.readOnly || i.disabled || i.dataset.hint) return;
+    i.dataset.hint = '1';
+    if (i.type === 'number') {
+      if (!i.hasAttribute('inputmode')) {
+        const st = i.getAttribute('step') || '1';
+        i.setAttribute('inputmode', (st === 'any' || st.indexOf('.') > -1) ? 'decimal' : 'numeric');
+      }
+      if (!i.hasAttribute('autocomplete')) i.setAttribute('autocomplete', 'off');
+    }
+    if (!i.hasAttribute('enterkeyhint')) i.setAttribute('enterkeyhint', 'next');
+  });
+}
+function focusableFields(scope) {
+  return [...scope.querySelectorAll('input, select, textarea')].filter(el =>
+    !el.disabled && !el.readOnly && el.type !== 'hidden' && el.type !== 'checkbox' && el.type !== 'radio' &&
+    el.type !== 'file' && el.type !== 'button' && el.offsetParent !== null);
+}
+function moveField(from, dir) {
+  const scope = from.closest('.modal, .view') || document;
+  const list = focusableFields(scope);
+  const i = list.indexOf(from);
+  if (i === -1) return false;
+  const nxt = list[i + dir];
+  if (!nxt) { if (dir > 0) from.blur(); return true; }
+  nxt.focus();
+  if (nxt.select && nxt.type !== 'date' && nxt.type !== 'month') { try { nxt.select(); } catch (e) { /* abaikan */ } }
+  return true;
+}
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t && t.tagName === 'INPUT' && t.type === 'number' && !t.readOnly && t.value !== '') setTimeout(() => { try { t.select(); } catch (err) { /* abaikan */ } }, 0);
+});
+document.addEventListener('wheel', e => {
+  const t = document.activeElement;
+  if (t && t.tagName === 'INPUT' && t.type === 'number' && e.target === t) t.blur();
+}, { passive: true });
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!t || t.tagName !== 'INPUT' || e.isComposing) return;
+  const isNum = t.type === 'number', isTxt = t.type === 'text';
+  if (!isNum && !isTxt) return;
+  if (e.key === 'Enter' && !e.shiftKey) { if (moveField(t, 1)) e.preventDefault(); }
+  else if (isNum && e.key === 'ArrowDown') { if (moveField(t, 1)) e.preventDefault(); }
+  else if (isNum && e.key === 'ArrowUp') { if (moveField(t, -1)) e.preventDefault(); }
+});
+document.addEventListener('DOMContentLoaded', () => {
+  applyInputHints(document);
+  const app = document.getElementById('app-container');
+  let tm;
+  new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => applyInputHints(document), 60); })
+    .observe(app || document.body, { childList: true, subtree: true });
 });

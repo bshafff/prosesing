@@ -158,7 +158,7 @@ function renderHyoshii() {
 }
 
 function initHyoshii() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayLocal();
   const t = document.getElementById('hy-tgl'); if (t && !t.value) t.value = today;
   const b = document.getElementById('hy-hist-bulan'); if (b && !b.value) b.value = today.substring(0, 7);
   hyLoadForm();

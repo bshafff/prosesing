@@ -12,7 +12,7 @@ function formatTanggalIndo(ymd) {
 function getMikaPeriod() {
   const modeEl = document.getElementById('mika-filter-mode');
   const mode = modeEl ? modeEl.value : 'single';
-  const todayYMD = new Date().toISOString().substring(0, 10);
+  const todayYMD = todayLocal();
   const todayYM = todayYMD.substring(0, 7);
 
   if (mode === 'range-month') {
@@ -53,7 +53,7 @@ function setMikaBulanIni() {
   const modeEl = document.getElementById('mika-filter-mode');
   const bulanEl = document.getElementById('mika-bulan');
   if (modeEl) modeEl.value = 'single';
-  if (bulanEl) bulanEl.value = new Date().toISOString().substring(0, 7);
+  if (bulanEl) bulanEl.value = todayLocal().substring(0, 7);
   onMikaFilterModeChange();
 }
 
@@ -146,7 +146,7 @@ function computeMikaTimeline() {
 }
 
 function renderMikaDashboard() {
-  const todayYMD = new Date().toISOString().substring(0, 10);
+  const todayYMD = todayLocal();
   const todayYM = todayYMD.substring(0, 7);
 
   const setIfEmpty = (id, val) => { const el = document.getElementById(id); if (el && !el.value) el.value = val; };
