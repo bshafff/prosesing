@@ -423,6 +423,14 @@ tr:hover td { background: var(--leaf-wash); }
 .dash-collapsible.collapsed > :not(.card-title):not(.chart-title) { display: none !important; }
 .dash-collapsible.collapsed > .card-title, .dash-collapsible.collapsed > .chart-title { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
 
+/* ---------- Pilih bagian dashboard ---------- */
+.dash-hidden { display: none !important; }
+.dash-picker { margin-bottom: 1rem; }
+.dash-picker-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .4rem .75rem; }
+.dash-pick { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding: 0 .6rem; border-radius: 10px; background: var(--surface-2, #f8fafc); border: 1px solid var(--line-2, #e5e7eb); font-size: .88rem; font-weight: 600; cursor: pointer; }
+.dash-pick input { width: 18px; height: 18px; flex: none; accent-color: var(--leaf); }
+.dash-picker-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+
 #mgmt-report-wrap:fullscreen { background: #f1f5f9; overflow: auto; padding: 12px; }
 #mgmt-canvas { max-width: 1000px; margin: 0 auto; }
 

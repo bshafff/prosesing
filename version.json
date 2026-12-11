@@ -1,5 +1,5 @@
 {
-  "version": "1.20.1",
-  "released": "2026-12-10",
-  "notes": "Persebaran Panen & Kirim: pilih Periode (satu bulan per minggu, rentang bulan, satu tahun per bulan), rincian rentang per bulan/minggu, label sel lebih jelas"
+  "version": "1.20.2",
+  "released": "2026-12-11",
+  "notes": "Dashboard Panen: pilih bagian yang ditampilkan lewat centang (Cek Data, Produktivitas, Reject, Rekap, dll); default hanya ringkasan"
 }

@@ -95,6 +95,16 @@
     </div>
   </div>
 
+  <!-- PILIH BAGIAN YANG DITAMPILKAN -->
+  <div class="card dash-picker" id="dash-picker">
+    <div class="card-title">Tampilkan di bawah</div>
+    <div class="dash-picker-list" id="dash-picker-list"></div>
+    <div class="dash-picker-actions">
+      <button type="button" class="btn btn-sm btn-secondary" onclick="dashPickerAll(true)">Pilih semua</button>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="dashPickerAll(false)">Kosongkan</button>
+    </div>
+  </div>
+
   <!-- CEK DATA -->
   <div class="card" id="cekdata-card"  data-collapse="cekdata" data-open="1">
     <div class="card-title"><span>Cek Data <small style="font-weight:normal;color:#666;">(periode di filter)</small></span> <span id="cekdata-badge"></span></div>

@@ -106,8 +106,79 @@ function toggleAllDashCards() {
   try { localStorage.setItem('awb_dash_collapse', JSON.stringify(cur)); } catch (e) { /* abaikan */ }
 }
 
+// ========== PILIH BAGIAN YANG DITAMPILKAN (centang) ==========
+const DASH_SECTIONS = [
+  { id: 'cekdata', label: 'Cek Data' },
+  { id: 'produktivitas', label: 'Produktivitas per Tanaman' },
+  { id: 'reject', label: 'Reject (Komposisi / Tren / Per Bulan)' },
+  { id: 'rekap', label: 'Data Rekap' },
+  { id: 'bandingbulan', label: 'Perbandingan Bulanan' },
+  { id: 'mingguan', label: 'Persebaran Panen & Kirim' },
+  { id: 'mgmt', label: 'Laporan Manajemen' },
+  { id: 'laporan', label: 'Cetak Laporan' }
+];
+const DASH_SHOW_KEY = 'awb_dash_show';
+
+function dashShowGet() {
+  try { const v = JSON.parse(localStorage.getItem(DASH_SHOW_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function dashShowSet(arr) {
+  try { localStorage.setItem(DASH_SHOW_KEY, JSON.stringify(arr)); } catch (e) { /* abaikan */ }
+}
+function dashApplyShow() {
+  const show = new Set(dashShowGet());
+  DASH_SECTIONS.forEach(sec => {
+    const el = document.querySelector('#dashboard [data-collapse="' + sec.id + '"]');
+    if (el) el.classList.toggle('dash-hidden', !show.has(sec.id));
+  });
+}
+function initDashPicker() {
+  const box = document.getElementById('dash-picker-list');
+  if (!box) return;
+  if (!box.dataset.pinit) {
+    box.dataset.pinit = '1';
+    box.innerHTML = DASH_SECTIONS.map(sec =>
+      '<label class="dash-pick"><input type="checkbox" value="' + sec.id + '" onchange="dashPickerChange(this)"> <span>' + sec.label + '</span></label>'
+    ).join('');
+  }
+  const show = new Set(dashShowGet());
+  box.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.checked = show.has(cb.value); });
+  dashApplyShow();
+}
+function dashPickerChange(cb) {
+  const show = new Set(dashShowGet());
+  if (cb.checked) show.add(cb.value); else show.delete(cb.value);
+  dashShowSet([...show]);
+  dashApplyShow();
+  if (cb.checked) {
+    // kartu yang baru dicentang langsung dibuka (jangan tampil terlipat)
+    const el = document.querySelector('#dashboard [data-collapse="' + cb.value + '"]');
+    if (el && el.classList.contains('collapsed')) {
+      el.classList.remove('collapsed');
+      let cur = {};
+      try { cur = JSON.parse(localStorage.getItem('awb_dash_collapse') || '{}') || {}; } catch (e) { cur = {}; }
+      cur[cb.value] = true;
+      try { localStorage.setItem('awb_dash_collapse', JSON.stringify(cur)); } catch (e) { /* abaikan */ }
+    }
+  }
+}
+function dashPickerAll(on) {
+  dashShowSet(on ? DASH_SECTIONS.map(s => s.id) : []);
+  initDashPicker();
+  if (on) {
+    let cur = {};
+    try { cur = JSON.parse(localStorage.getItem('awb_dash_collapse') || '{}') || {}; } catch (e) { cur = {}; }
+    DASH_SECTIONS.forEach(sec => {
+      const el = document.querySelector('#dashboard [data-collapse="' + sec.id + '"]');
+      if (el) { el.classList.remove('collapsed'); cur[sec.id] = true; }
+    });
+    try { localStorage.setItem('awb_dash_collapse', JSON.stringify(cur)); } catch (e) { /* abaikan */ }
+  }
+}
+
 function updateDashboard() {
   try { initDashCollapse(); } catch (e) { console.warn('collapse:', e); }
+  try { initDashPicker(); } catch (e) { console.warn('picker:', e); }
   const alokSel = document.getElementById('alok-basis'); if (alokSel) alokSel.value = alokBasis();
   const dariEl = document.getElementById('dashboard-dari');
   const sampaiEl = document.getElementById('dashboard-sampai');
