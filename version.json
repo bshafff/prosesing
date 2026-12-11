@@ -1,5 +1,5 @@
 {
-  "version": "1.20.3",
+  "version": "1.20.4",
   "released": "2026-12-11",
-  "notes": "Input lebih nyaman: Enter pindah kolom, keypad angka, isi terpilih saat diklik, scroll tidak ubah angka; isian tab lain tidak hilang saat simpan; peringatan ganti tanggal; tanggal default pakai waktu lokal; chip periode dashboard menempel"
+  "notes": "Tombol Simpan/Reset tidak lagi melayang, tetap di akhir form"
 }

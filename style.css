@@ -637,9 +637,9 @@ body { font-size: .9rem; }
 .input-group:has(> input[readonly]) label { font-size: .72rem; font-weight: 600; color: var(--muted); }
 
 /* Tombol Simpan menempel di atas bottom nav */
-.btn-group.save-bar { position: sticky; z-index: 40; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); margin-top: 16px; padding: 12px 0 4px; background: linear-gradient(to top, var(--paper) 72%, rgba(245, 247, 244, 0)); }
-.btn-group.save-bar .btn { flex: 1 1 100%; box-shadow: var(--shadow-2); }
-@media (min-width: 900px) { .btn-group.save-bar { bottom: calc(var(--nav-h) + 32px); } }
+.btn-group.save-bar { position: static; margin-top: 16px; padding: 4px 0 0; background: none; }
+.btn-group.save-bar .btn { flex: 1 1 100%; box-shadow: none; }
+/* tombol simpan tidak lagi melayang (tetap di akhir form) */
 
 /* Sub-tab: kapsul 1 baris, bisa digeser */
 .sub-tabs { display: flex; flex-wrap: nowrap !important; overflow-x: auto !important; gap: 8px; margin: 0 0 12px; padding: 2px 0 8px; background: none; border-radius: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
