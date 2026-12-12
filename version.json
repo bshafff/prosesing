@@ -1,5 +1,5 @@
 {
-  "version": "1.20.6",
+  "version": "1.20.7",
   "released": "2026-12-12",
   "notes": "Tombol Simpan/Reset tidak lagi melayang, tetap di akhir form"
 }
